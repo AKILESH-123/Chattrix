@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "566434621715",
+    "project_id": "chattrix-b818b",
+    "storage_bucket": "chattrix-b818b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566434621715:android:995f76f2d739c64ea3d2e6",
+        "android_client_info": {
+          "package_name": "com.chattrix.app.chattrix"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "566434621715-01vqjp6k42lu26nq5ds7to2v46rnp1m4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIR1cYxYL18poJXJYTxebTr8mhJvd6ryg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "566434621715-01vqjp6k42lu26nq5ds7to2v46rnp1m4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

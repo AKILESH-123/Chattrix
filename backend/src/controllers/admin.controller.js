@@ -1,0 +1,374 @@
+const pool = require('../config/database');
+const bcrypt = require('bcrypt');
+const { generateAccessToken, generateRefreshToken } = require('../utils/jwt');
+const { USER_ROLES, ACCOUNT_STATUS } = require('../config/constants');
+
+class AdminController {
+  // POST /api/v1/admin/login
+  static async login(req, res, next) {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ success: false, message: 'Email and password are required.' });
+      }
+
+      const [rows] = await pool.query(
+        `SELECT u.id, u.uuid, u.email, u.password, u.role, u.account_status,
+                p.full_name, p.username
+         FROM users u
+         LEFT JOIN user_profiles p ON u.id = p.user_id
+         WHERE u.email = ? AND u.role = 'ADMIN'`,
+        [email.toLowerCase().trim()]
+      );
+
+      if (rows.length === 0) {
+        return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
+      }
+
+      const admin = rows[0];
+      let isMatch = (admin.password === password);
+      if (!isMatch && admin.password && admin.password.startsWith('$2')) {
+        isMatch = await bcrypt.compare(password, admin.password);
+      }
+      if (!isMatch) {
+        return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
+      }
+
+      const tokenPayload = { userId: admin.id, uuid: admin.uuid, email: admin.email, role: 'ADMIN' };
+      const accessToken = generateAccessToken(tokenPayload);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Admin authenticated successfully.',
+        data: {
+          admin: {
+            id: admin.id,
+            uuid: admin.uuid,
+            email: admin.email,
+            role: admin.role,
+            fullName: admin.full_name
+          },
+          token: accessToken
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/dashboard
+  static async getDashboardStats(req, res, next) {
+    try {
+      // Live queries from real MySQL database
+      const [[usersCount]] = await pool.query('SELECT COUNT(*) as total FROM users');
+      const [[activeUsersCount]] = await pool.query("SELECT COUNT(*) as total FROM users WHERE account_status = 'ACTIVE'");
+      const [[newUsersToday]] = await pool.query('SELECT COUNT(*) as total FROM users WHERE DATE(created_at) = CURDATE()');
+      const [[totalMessages]] = await pool.query('SELECT COUNT(*) as total FROM messages');
+      const [[messagesToday]] = await pool.query('SELECT COUNT(*) as total FROM messages WHERE DATE(created_at) = CURDATE()');
+      const [[totalConversations]] = await pool.query('SELECT COUNT(*) as total FROM conversations');
+      const [[voiceCalls]] = await pool.query("SELECT COUNT(*) as total FROM calls WHERE call_type = 'VOICE'");
+      const [[videoCalls]] = await pool.query("SELECT COUNT(*) as total FROM calls WHERE call_type = 'VIDEO'");
+      const [[pendingReports]] = await pool.query("SELECT COUNT(*) as total FROM reports WHERE status = 'PENDING'");
+      const [[storageUsage]] = await pool.query('SELECT IFNULL(SUM(file_size), 0) as totalBytes FROM media_files');
+
+      // Weekly message volume chart data
+      const [weeklyMessages] = await pool.query(
+        `SELECT DATE(created_at) as date, COUNT(*) as count 
+         FROM messages 
+         WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
+         GROUP BY DATE(created_at) 
+         ORDER BY date ASC`
+      );
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          metrics: {
+            totalUsers: usersCount.total,
+            activeUsers: activeUsersCount.total,
+            newUsersToday: newUsersToday.total,
+            totalMessages: totalMessages.total,
+            messagesToday: messagesToday.total,
+            totalConversations: totalConversations.total,
+            voiceCalls: voiceCalls.total,
+            videoCalls: videoCalls.total,
+            pendingReports: pendingReports.total,
+            storageUsageBytes: storageUsage.totalBytes
+          },
+          charts: {
+            weeklyMessages
+          }
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/users
+  static async getUsers(req, res, next) {
+    try {
+      const page = parseInt(req.query.page || '1', 10);
+      const limit = parseInt(req.query.limit || '20', 10);
+      const offset = (page - 1) * limit;
+      const search = req.query.search ? `%${req.query.search.trim()}%` : null;
+      const status = req.query.status || null;
+
+      let query = `
+        SELECT u.id, u.uuid, u.email, u.role, u.account_status, u.created_at, u.last_login_at,
+               p.full_name, p.username, p.phone_number, p.profile_image, p.is_online,
+               (SELECT COUNT(*) FROM messages m WHERE m.sender_id = u.id) as message_count,
+               (SELECT COUNT(*) FROM calls c WHERE c.caller_id = u.id) as call_count
+        FROM users u
+        LEFT JOIN user_profiles p ON u.id = p.user_id
+        WHERE 1=1
+      `;
+      const params = [];
+
+      if (search) {
+        query += ' AND (u.email LIKE ? OR p.full_name LIKE ? OR p.username LIKE ?)';
+        params.push(search, search, search);
+      }
+      if (status) {
+        query += ' AND u.account_status = ?';
+        params.push(status);
+      }
+
+      query += ' ORDER BY u.created_at DESC LIMIT ? OFFSET ?';
+      params.push(limit, offset);
+
+      const [users] = await pool.query(query, params);
+      const [[{ total }]] = await pool.query('SELECT COUNT(*) as total FROM users');
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          users,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit)
+          }
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/users/:id
+  static async getUserDetails(req, res, next) {
+    try {
+      const targetUserId = req.params.id;
+
+      const [rows] = await pool.query(
+        `SELECT u.id, u.uuid, u.email, u.role, u.account_status, u.created_at, u.last_login_at,
+                p.full_name, p.username, p.phone_number, p.profile_image, p.about, p.is_online, p.last_seen
+         FROM users u
+         LEFT JOIN user_profiles p ON u.id = p.user_id
+         WHERE u.id = ?`,
+        [targetUserId]
+      );
+
+      if (rows.length === 0) {
+        return res.status(404).json({ success: false, message: 'User not found.' });
+      }
+
+      const user = rows[0];
+
+      // Sessions
+      const [sessions] = await pool.query('SELECT * FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC', [targetUserId]);
+
+      // Conversation count
+      const [[{ convCount }]] = await pool.query('SELECT COUNT(*) as convCount FROM conversation_members WHERE user_id = ?', [targetUserId]);
+
+      // Message count
+      const [[{ msgCount }]] = await pool.query('SELECT COUNT(*) as msgCount FROM messages WHERE sender_id = ?', [targetUserId]);
+
+      // Calls count
+      const [[{ callCount }]] = await pool.query('SELECT COUNT(*) as callCount FROM call_participants WHERE user_id = ?', [targetUserId]);
+
+      // Reports filed against user
+      const [reports] = await pool.query('SELECT * FROM reports WHERE reported_user_id = ? ORDER BY created_at DESC', [targetUserId]);
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          user,
+          sessions,
+          stats: {
+            conversationCount: convCount,
+            messageCount: msgCount,
+            callCount: callCount,
+            reportsCount: reports.length
+          },
+          reports
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // PUT /api/v1/admin/users/:id/status
+  static async updateUserStatus(req, res, next) {
+    try {
+      const targetUserId = req.params.id;
+      const { status } = req.body; // 'ACTIVE', 'BLOCKED', 'SUSPENDED', 'DELETED'
+
+      if (!['ACTIVE', 'BLOCKED', 'SUSPENDED', 'DELETED'].includes(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid status value.' });
+      }
+
+      // Check if target user is an ADMIN
+      const [targetUsers] = await pool.query('SELECT id, role FROM users WHERE id = ?', [targetUserId]);
+      if (targetUsers.length > 0 && targetUsers[0].role === 'ADMIN' && status !== 'ACTIVE') {
+        return res.status(400).json({
+          success: false,
+          message: 'Admin accounts cannot be blocked or suspended.'
+        });
+      }
+
+      await pool.query('UPDATE users SET account_status = ? WHERE id = ?', [status, targetUserId]);
+
+      // If blocked/suspended/deleted, revoke all active sessions immediately
+      if (status !== 'ACTIVE') {
+        await pool.query('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = ?', [targetUserId]);
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: `User status changed to ${status}.`
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/reports
+  static async getReports(req, res, next) {
+    try {
+      const [reports] = await pool.query(
+        `SELECT r.*,
+                reporter_p.full_name as reporter_name, reporter_p.username as reporter_username,
+                reported_p.full_name as reported_name, reported_p.username as reported_username,
+                m.message_text as reported_message_text
+         FROM reports r
+         LEFT JOIN user_profiles reporter_p ON r.reporter_id = reporter_p.user_id
+         LEFT JOIN user_profiles reported_p ON r.reported_user_id = reported_p.user_id
+         LEFT JOIN messages m ON r.message_id = m.id
+         ORDER BY r.created_at DESC`
+      );
+
+      return res.status(200).json({
+        success: true,
+        data: { reports }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // PUT /api/v1/admin/reports/:id
+  static async updateReportStatus(req, res, next) {
+    try {
+      const reportId = req.params.id;
+      const { status, adminNotes } = req.body; // 'PENDING', 'REVIEWING', 'RESOLVED', 'DISMISSED'
+
+      await pool.query(
+        `UPDATE reports 
+         SET status = ?, admin_notes = ?, reviewed_at = NOW() 
+         WHERE id = ?`,
+        [status, adminNotes || null, reportId]
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Report status updated.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/calls (Call Analytics)
+  static async getCallAnalytics(req, res, next) {
+    try {
+      const [[stats]] = await pool.query(`
+        SELECT 
+          COUNT(*) as totalCalls,
+          SUM(CASE WHEN call_type = 'VOICE' THEN 1 ELSE 0 END) as voiceCalls,
+          SUM(CASE WHEN call_type = 'VIDEO' THEN 1 ELSE 0 END) as videoCalls,
+          SUM(CASE WHEN status = 'CONNECTED' OR status = 'ENDED' THEN 1 ELSE 0 END) as completedCalls,
+          SUM(CASE WHEN status = 'MISSED' THEN 1 ELSE 0 END) as missedCalls,
+          SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END) as rejectedCalls,
+          IFNULL(AVG(duration), 0) as averageDurationSeconds
+        FROM calls
+      `);
+
+      const [recentCalls] = await pool.query(`
+        SELECT c.*, caller_p.full_name as caller_name
+        FROM calls c
+        JOIN user_profiles caller_p ON c.caller_id = caller_p.user_id
+        ORDER BY c.created_at DESC
+        LIMIT 50
+      `);
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          stats: {
+            totalCalls: stats.totalCalls || 0,
+            voiceCalls: stats.voiceCalls || 0,
+            videoCalls: stats.videoCalls || 0,
+            completedCalls: stats.completedCalls || 0,
+            missedCalls: stats.missedCalls || 0,
+            rejectedCalls: stats.rejectedCalls || 0,
+            averageDurationSeconds: Math.round(stats.averageDurationSeconds || 0)
+          },
+          recentCalls
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/settings
+  static async getSettings(req, res, next) {
+    try {
+      const [settings] = await pool.query('SELECT * FROM system_settings');
+      return res.status(200).json({
+        success: true,
+        data: { settings }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // PUT /api/v1/admin/settings
+  static async updateSettings(req, res, next) {
+    try {
+      const { settings } = req.body; // [{ key, value }]
+      if (Array.isArray(settings)) {
+        for (const s of settings) {
+          await pool.query(
+            'UPDATE system_settings SET setting_value = ? WHERE setting_key = ?',
+            [String(s.value), s.key]
+          );
+        }
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'System settings updated.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = AdminController;

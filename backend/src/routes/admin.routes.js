@@ -1,0 +1,20 @@
+const express = require('express');
+const router = express.Router();
+const AdminController = require('../controllers/admin.controller');
+const requireAdmin = require('../middleware/admin.middleware');
+
+// Public admin login
+router.post('/login', AdminController.login);
+
+// Protected admin endpoints
+router.get('/dashboard', requireAdmin, AdminController.getDashboardStats);
+router.get('/users', requireAdmin, AdminController.getUsers);
+router.get('/users/:id', requireAdmin, AdminController.getUserDetails);
+router.put('/users/:id/status', requireAdmin, AdminController.updateUserStatus);
+router.get('/reports', requireAdmin, AdminController.getReports);
+router.put('/reports/:id', requireAdmin, AdminController.updateReportStatus);
+router.get('/calls', requireAdmin, AdminController.getCallAnalytics);
+router.get('/settings', requireAdmin, AdminController.getSettings);
+router.put('/settings', requireAdmin, AdminController.updateSettings);
+
+module.exports = router;
