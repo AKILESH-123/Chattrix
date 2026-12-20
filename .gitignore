@@ -1,0 +1,38 @@
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Node.js
+node_modules/
+**/node_modules/
+
+# Backend uploads and user files
+backend/uploads/
+uploads/
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+**/build/
+
+# IDE and operating system
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# Android generated files
+**/android/.gradle/
+**/android/local.properties/
+
+# Temporary files
+*.tmp
+*.temp
