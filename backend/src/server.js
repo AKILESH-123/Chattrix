@@ -46,6 +46,20 @@ async function ensureExpiresAtColumn() {
       );
       console.log('[DB Migration] Added missing expires_at column to messages table');
     }
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS contact_requests (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        sender_id INT UNSIGNED NOT NULL,
+        receiver_id INT UNSIGNED NOT NULL,
+        status ENUM('PENDING', 'ACCEPTED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_sender_receiver (sender_id, receiver_id),
+        INDEX idx_cr_sender (sender_id),
+        INDEX idx_cr_receiver (receiver_id),
+        INDEX idx_cr_status (status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   } catch (err) {
     console.error('[DB Migration Error]', err.message);
   }
