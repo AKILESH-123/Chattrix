@@ -32,12 +32,13 @@ class ConversationController {
             other_profile.last_seen as direct_user_last_seen
          FROM conversation_members cm
          JOIN conversations c ON cm.conversation_id = c.id
-         -- Join last message
-         LEFT JOIN messages lm ON lm.id = (
-             SELECT m2.id FROM messages m2 
-             WHERE m2.conversation_id = c.id 
-             ORDER BY m2.id DESC LIMIT 1
-         )
+         -- Join last message (TiDB-compatible derived table instead of correlated subquery in ON)
+         LEFT JOIN (
+             SELECT m_max.conversation_id, MAX(m_max.id) as max_id
+             FROM messages m_max
+             GROUP BY m_max.conversation_id
+         ) lm_idx ON lm_idx.conversation_id = c.id
+         LEFT JOIN messages lm ON lm.id = lm_idx.max_id
          -- Join other participant for DIRECT conversations
          LEFT JOIN conversation_members other_cm ON (c.id = other_cm.conversation_id AND other_cm.user_id != ? AND c.conversation_type = 'DIRECT')
          LEFT JOIN users other_user ON other_cm.user_id = other_user.id
@@ -89,6 +90,7 @@ class ConversationController {
         data: { conversations: formatted }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -235,6 +237,7 @@ class ConversationController {
         }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -271,6 +274,7 @@ class ConversationController {
 
       return res.status(200).json({ success: true, message: 'Members added successfully.' });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -300,6 +304,7 @@ class ConversationController {
 
       return res.status(200).json({ success: true, message: 'Member removed / left group.' });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -392,6 +397,7 @@ class ConversationController {
         }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -433,6 +439,7 @@ class ConversationController {
         data: { conversationId: convId, isMuted, mutedUntil }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -480,6 +487,7 @@ class ConversationController {
         data: { conversationId: convId, disappearingDuration: duration }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -511,6 +519,7 @@ class ConversationController {
         data: { conversationId: convId, theme }
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -550,6 +559,7 @@ class ConversationController {
         message: 'Chat cleared for you.'
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
@@ -592,6 +602,7 @@ class ConversationController {
         message: 'Conversation deleted permanently.'
       });
     } catch (error) {
+      console.error('[GET CONVERSATIONS ERROR]', error.code, error.message);
       next(error);
     }
   }
