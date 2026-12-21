@@ -22,6 +22,9 @@ class AdminController {
         [email.toLowerCase().trim()]
       );
 
+      console.log('[ADMIN LOGIN] Email:', email.toLowerCase().trim());
+      console.log('[ADMIN LOGIN] Matching users:', rows.length);
+
       if (rows.length === 0) {
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
       }
@@ -31,6 +34,7 @@ class AdminController {
       if (!isMatch && admin.password_hash && admin.password_hash.startsWith('$2')) {
         isMatch = await bcrypt.compare(password, admin.password_hash);
       }
+      console.log('[ADMIN LOGIN] Password matched:', isMatch);
       if (!isMatch) {
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
       }
@@ -171,6 +175,9 @@ class AdminController {
          WHERE u.id = ?`,
         [targetUserId]
       );
+
+      console.log('[ADMIN LOGIN] Email:', email.toLowerCase().trim());
+      console.log('[ADMIN LOGIN] Matching users:', rows.length);
 
       if (rows.length === 0) {
         return res.status(404).json({ success: false, message: 'User not found.' });
