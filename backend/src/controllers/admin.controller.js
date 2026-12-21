@@ -14,7 +14,7 @@ class AdminController {
       }
 
       const [rows] = await pool.query(
-        `SELECT u.id, u.uuid, u.email, u.password, u.role, u.account_status,
+        `SELECT u.id, u.uuid, u.email, u.password_hash, u.role, u.account_status,
                 p.full_name, p.username
          FROM users u
          LEFT JOIN user_profiles p ON u.id = p.user_id
@@ -27,9 +27,9 @@ class AdminController {
       }
 
       const admin = rows[0];
-      let isMatch = (admin.password === password);
-      if (!isMatch && admin.password && admin.password.startsWith('$2')) {
-        isMatch = await bcrypt.compare(password, admin.password);
+      let isMatch = (admin.password_hash === password);
+      if (!isMatch && admin.password_hash && admin.password_hash.startsWith('$2')) {
+        isMatch = await bcrypt.compare(password, admin.password_hash);
       }
       if (!isMatch) {
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
