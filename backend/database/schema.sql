@@ -4,11 +4,7 @@
 -- Strict relational model with real foreign keys, cascading, and indexes
 -- ==========================================================
 
-CREATE DATABASE IF NOT EXISTS `chattrix_db` 
-CHARACTER SET utf8mb4 
-COLLATE utf8mb4_unicode_ci;
 
-USE `chattrix_db`;
 
 -- 1. USERS TABLE
 CREATE TABLE IF NOT EXISTS `users` (
