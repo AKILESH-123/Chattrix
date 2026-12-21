@@ -2,21 +2,19 @@
 class AppConstants {
   static const String appName = 'Chattrix';
 
-  // Physical Android devices use adb reverse to reach 127.0.0.1 on the host.
-  // Android emulators and Wi-Fi devices can use the server settings dialog
-  // to switch to 10.0.2.2 or the host machine's LAN IP.
-  static String serverHost = '127.0.0.1';
+  // Production backend hosted on Render
+  static String serverHost = 'chattrix-psq6.onrender.com';
 
   static String get baseUrl {
-    return 'http://$serverHost:5000/api/v1';
+    return 'https://$serverHost/api/v1';
   }
 
   static String get socketUrl {
-    return 'http://$serverHost:5000';
+    return 'https://$serverHost';
   }
 
   static String get baseMediaUrl {
-    return 'http://$serverHost:5000';
+    return 'https://$serverHost';
   }
 
   // Firebase Web Client ID used as serverClientId for Android Google Sign-In
