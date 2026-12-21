@@ -65,7 +65,7 @@ class AuthController {
 
       // Insert User with plain text password as requested
       const [userResult] = await connection.query(
-        `INSERT INTO users (uuid, email, password, role, account_status, is_email_verified, last_login_at)
+        `INSERT INTO users (uuid, email, password_hash, role, account_status, is_email_verified, last_login_at)
          VALUES (?, ?, ?, ?, ?, ?, NOW())`,
         [userUuid, email.toLowerCase().trim(), password, USER_ROLES.USER, ACCOUNT_STATUS.ACTIVE, true]
       );
@@ -145,7 +145,7 @@ class AuthController {
       }
 
       const [rows] = await pool.query(
-        `SELECT u.id, u.uuid, u.email, u.password, u.role, u.account_status,
+        `SELECT u.id, u.uuid, u.email, u.password_hash AS password, u.role, u.account_status,
                 p.full_name, p.username, p.phone_number, p.profile_image, p.about, p.is_online
          FROM users u
          LEFT JOIN user_profiles p ON u.id = p.user_id
@@ -293,7 +293,7 @@ class AuthController {
         const dummyPassword = uuidv4();
 
         const [userResult] = await connection.query(
-          `INSERT INTO users (uuid, email, password, role, account_status, is_email_verified, last_login_at)
+          `INSERT INTO users (uuid, email, password_hash, role, account_status, is_email_verified, last_login_at)
            VALUES (?, ?, ?, ?, ?, ?, NOW())`,
           [userUuid, normalizedEmail, dummyPassword, USER_ROLES.USER, ACCOUNT_STATUS.ACTIVE, true]
         );
@@ -546,7 +546,7 @@ class AuthController {
         });
       }
 
-      const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
+      const [rows] = await pool.query('SELECT password_hash AS password FROM users WHERE id = ?', [userId]);
       if (rows.length === 0) {
         return res.status(404).json({ success: false, message: 'User not found.' });
       }
@@ -560,7 +560,7 @@ class AuthController {
       }
 
       // Update password column with plain text password as requested
-      await pool.query('UPDATE users SET password = ? WHERE id = ?', [newPassword, userId]);
+      await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [newPassword, userId]);
 
       // Revoke all existing sessions for security
       await pool.query(
@@ -684,7 +684,7 @@ class AuthController {
       }
 
       // Update password column with plain text password as requested
-      await pool.query('UPDATE users SET password = ? WHERE id = ?', [newPassword, tokenRecord.user_id]);
+      await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [newPassword, tokenRecord.user_id]);
       await pool.query('UPDATE password_reset_tokens SET used_at = NOW() WHERE id = ?', [tokenRecord.id]);
 
       // Revoke all existing sessions

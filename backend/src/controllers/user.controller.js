@@ -145,7 +145,7 @@ class UserController {
         });
       }
 
-      const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
+      const [rows] = await pool.query('SELECT password_hash AS password FROM users WHERE id = ?', [userId]);
       if (rows.length === 0) {
         return res.status(404).json({ success: false, message: 'User not found.' });
       }
@@ -158,7 +158,7 @@ class UserController {
         return res.status(400).json({ success: false, message: 'Incorrect current password.' });
       }
 
-      await pool.query('UPDATE users SET password = ? WHERE id = ?', [newPassword, userId]);
+      await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [newPassword, userId]);
 
       // Revoke existing sessions
       await pool.query(
@@ -192,7 +192,7 @@ class UserController {
       }
 
       if (password) {
-        const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
+        const [rows] = await pool.query('SELECT password_hash AS password FROM users WHERE id = ?', [userId]);
         if (rows.length > 0) {
           let isMatch = (rows[0].password === password);
           if (!isMatch && rows[0].password && rows[0].password.startsWith('$2')) {
@@ -222,7 +222,7 @@ class UserController {
       const { password } = req.body;
 
       if (password) {
-        const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
+        const [rows] = await pool.query('SELECT password_hash AS password FROM users WHERE id = ?', [userId]);
         if (rows.length > 0) {
           let isMatch = (rows[0].password === password);
           if (!isMatch && rows[0].password && rows[0].password.startsWith('$2')) {
