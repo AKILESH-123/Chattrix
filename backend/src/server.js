@@ -59,6 +59,14 @@ async function ensureExpiresAtColumn() {
       await pool.query("ALTER TABLE conversations ADD COLUMN theme_preference VARCHAR(30) NOT NULL DEFAULT 'default'");
       console.log('[DB Migration] Added theme_preference to conversations');
     }
+    const [cmCols] = await pool.query(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'conversation_members' AND COLUMN_NAME = 'muted_until'`
+    );
+    if (cmCols.length === 0) {
+      await pool.query('ALTER TABLE conversation_members ADD COLUMN muted_until DATETIME NULL DEFAULT NULL');
+      console.log('[DB Migration] Added muted_until to conversation_members');
+    }
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contact_requests (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
