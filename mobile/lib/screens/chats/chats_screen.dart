@@ -124,12 +124,18 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
         }
       }
     } catch (e) {
+      debugPrint('[ChatsScreen] Failed to load conversations: $e');
+      final isNetworkError = e.toString().contains('SocketException') ||
+          e.toString().contains('connectionTimeout') ||
+          e.toString().contains('connectionError');
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _isOffline = true;
+          _isOffline = isNetworkError;
           if (_conversations.isEmpty && widget.initialConversations == null) {
-            _error = 'Unable to connect to server';
+            _error = isNetworkError
+                ? 'Unable to connect to server'
+                : 'Failed to load chats: $e';
           }
         });
         if (_conversations.isNotEmpty) {

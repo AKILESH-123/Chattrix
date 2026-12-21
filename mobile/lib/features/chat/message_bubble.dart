@@ -159,7 +159,7 @@ class MessageBubble extends StatelessWidget {
                           ),
                         ),
                       Text(
-                        DateFormat.jm().format(message.createdAt),
+                        DateFormat.jm().format(message.createdAt.toLocal()),
                         style: TextStyle(
                           fontSize: 10, 
                           color: isMe ? Colors.white70 : const Color(0xFF94A3B8),

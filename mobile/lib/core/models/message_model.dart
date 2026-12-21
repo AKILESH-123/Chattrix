@@ -64,7 +64,7 @@ class MessageModel {
       isEdited: json['isEdited'] == true,
       isDeleted: json['isDeleted'] == true,
       reactions: reactionsList,
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
+      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toUtc().toIso8601String()).toLocal(),
     );
   }
 

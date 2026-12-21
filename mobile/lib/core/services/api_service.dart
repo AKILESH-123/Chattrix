@@ -7,6 +7,52 @@ class ApiService {
   factory ApiService() => _instance;
 
   late Dio dio;
+  Future<String?>? _refreshFuture;
+
+  Future<String?> _refreshAccessToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final refreshToken = prefs.getString(AppConstants.keyRefreshToken);
+    if (refreshToken == null || refreshToken.isEmpty) return null;
+
+    try {
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: AppConstants.baseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+          headers: {'Content-Type': 'application/json'},
+        ),
+      );
+      final res = await refreshDio.post(
+        '/auth/refresh',
+        data: {'refreshToken': refreshToken},
+      );
+      if (res.statusCode == 200 && res.data != null && res.data['success'] == true) {
+        final tokens = res.data['data']?['tokens'] ?? res.data['tokens'] ?? res.data['data'];
+        final newAccess = tokens?['accessToken'] as String?;
+        final newRefresh = tokens?['refreshToken'] as String?;
+        if (newAccess != null && newAccess.isNotEmpty) {
+          await prefs.setString(AppConstants.keyAccessToken, newAccess);
+          if (newRefresh != null && newRefresh.isNotEmpty) {
+            await prefs.setString(AppConstants.keyRefreshToken, newRefresh);
+          }
+          return newAccess;
+        }
+      }
+      return null;
+    } on DioException catch (e) {
+      // Only clear stored tokens if the refresh token itself is rejected (401/403)
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        await prefs.remove(AppConstants.keyAccessToken);
+        await prefs.remove(AppConstants.keyRefreshToken);
+        await prefs.remove(AppConstants.keyUserData);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   ApiService._internal() {
     dio = Dio(
@@ -18,7 +64,7 @@ class ApiService {
       ),
     );
 
-    // Auth Interceptor
+    // Auth Interceptor with automatic single-flight JWT refresh
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -32,6 +78,32 @@ class ApiService {
           return handler.next(options);
         },
         onError: (DioException error, handler) async {
+          final statusCode = error.response?.statusCode;
+          final path = error.requestOptions.path;
+          final isAuthEndpoint = path.contains('/auth/login') ||
+              path.contains('/auth/register') ||
+              path.contains('/auth/google') ||
+              path.contains('/auth/refresh') ||
+              path.contains('/auth/logout');
+          final alreadyRetried = error.requestOptions.extra['retried'] == true;
+
+          if (statusCode == 401 && !isAuthEndpoint && !alreadyRetried) {
+            _refreshFuture ??= _refreshAccessToken().whenComplete(() {
+              _refreshFuture = null;
+            });
+            final newToken = await _refreshFuture;
+            if (newToken != null && newToken.isNotEmpty) {
+              final opts = error.requestOptions;
+              opts.extra['retried'] = true;
+              opts.headers['Authorization'] = 'Bearer $newToken';
+              try {
+                final retryResponse = await dio.fetch(opts);
+                return handler.resolve(retryResponse);
+              } on DioException catch (retryError) {
+                return handler.next(retryError);
+              }
+            }
+          }
           return handler.next(error);
         },
       ),
