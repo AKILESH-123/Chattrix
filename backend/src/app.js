@@ -21,6 +21,9 @@ const errorHandler = require('./middleware/error.middleware');
 
 const app = express();
 
+// Trust Render's reverse proxy so express-rate-limit reads client IP from X-Forwarded-For
+app.set('trust proxy', 1);
+
 // Security Headers with CORS friendly policy
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
