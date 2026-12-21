@@ -46,6 +46,19 @@ async function ensureExpiresAtColumn() {
       );
       console.log('[DB Migration] Added missing expires_at column to messages table');
     }
+    const [convCols] = await pool.query(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'conversations' AND COLUMN_NAME IN ('disappearing_duration', 'theme_preference')`
+    );
+    const existingConvCols = convCols.map(c => c.COLUMN_NAME);
+    if (!existingConvCols.includes('disappearing_duration')) {
+      await pool.query("ALTER TABLE conversations ADD COLUMN disappearing_duration VARCHAR(20) NOT NULL DEFAULT 'off'");
+      console.log('[DB Migration] Added disappearing_duration to conversations');
+    }
+    if (!existingConvCols.includes('theme_preference')) {
+      await pool.query("ALTER TABLE conversations ADD COLUMN theme_preference VARCHAR(30) NOT NULL DEFAULT 'default'");
+      console.log('[DB Migration] Added theme_preference to conversations');
+    }
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contact_requests (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
