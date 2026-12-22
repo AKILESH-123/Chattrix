@@ -12,7 +12,7 @@ import {
 import api from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import StatCard from '../components/StatCard';
-import { LoadingState, ErrorState } from '../components/StateFeedback';
+import { LoadingSkeleton, ErrorState } from '../components/StateFeedback';
 
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '0 B';
@@ -57,7 +57,7 @@ export default function DatabaseHealth() {
   }, [autoRefresh, fetchHealth]);
 
   if (loading) {
-    return <LoadingState message="Checking database health and schema..." />;
+    return <LoadingSkeleton rows={6} columns={4} />;
   }
 
   if (error && !data) {
