@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Construction, ArrowLeft, ShieldCheck } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
+import { PageHeader } from '../components/PageHeader';
 
 export default function ComingSoon({
   title = 'Module Coming Soon',
