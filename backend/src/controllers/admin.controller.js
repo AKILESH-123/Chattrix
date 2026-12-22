@@ -376,6 +376,106 @@ class AdminController {
       next(error);
     }
   }
+
+  // GET /api/v1/admin/database (Read-only TiDB/MySQL health & schema diagnostics)
+  static async getDatabaseHealth(req, res, next) {
+    try {
+      const startTime = Date.now();
+      const [[meta]] = await pool.query('SELECT VERSION() AS version, DATABASE() AS db');
+      const latencyMs = Date.now() - startTime;
+
+      const [tableRows] = await pool.query(
+        `SELECT
+           TABLE_NAME AS name,
+           TABLE_ROWS AS estimatedRows,
+           IFNULL(DATA_LENGTH, 0) AS dataBytes,
+           IFNULL(INDEX_LENGTH, 0) AS indexBytes,
+           ENGINE AS engine
+         FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+         ORDER BY TABLE_NAME ASC`
+      );
+
+      const requiredTables = [
+        'users',
+        'user_profiles',
+        'user_sessions',
+        'media_files',
+        'conversations',
+        'conversation_members',
+        'messages',
+        'contacts',
+        'contact_requests',
+        'blocked_users',
+        'calls',
+        'call_participants',
+        'notifications',
+        'reports',
+        'admin_users',
+        'admin_sessions',
+        'system_settings',
+        'user_settings'
+      ];
+
+      const existingTableNames = new Set(tableRows.map(t => t.name));
+      const missingTables = requiredTables.filter(t => !existingTableNames.has(t));
+
+      const requiredColumns = [
+        { table: 'messages', column: 'expires_at' },
+        { table: 'conversations', column: 'disappearing_duration' },
+        { table: 'conversations', column: 'theme_preference' },
+        { table: 'conversation_members', column: 'muted_until' },
+        { table: 'calls', column: 'end_reason' }
+      ];
+
+      const [colRows] = await pool.query(
+        `SELECT TABLE_NAME AS tableName, COLUMN_NAME AS columnName
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME IN ('messages', 'conversations', 'conversation_members', 'calls')`
+      );
+      const colSet = new Set(colRows.map(c => `${c.tableName}.${c.columnName}`));
+      const missingColumns = requiredColumns
+        .filter(rc => !colSet.has(`${rc.table}.${rc.column}`))
+        .map(rc => `${rc.table}.${rc.column}`);
+
+      const totalSizeBytes = tableRows.reduce(
+        (sum, t) => sum + Number(t.dataBytes || 0) + Number(t.indexBytes || 0),
+        0
+      );
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          status: 'connected',
+          provider: (process.env.DB_PROVIDER || 'local').toUpperCase(),
+          database: meta.db,
+          version: meta.version,
+          latencyMs,
+          tableCount: tableRows.length,
+          totalSizeBytes,
+          pool: {
+            connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '10', 10)
+          },
+          schemaHealth: {
+            healthy: missingTables.length === 0 && missingColumns.length === 0,
+            requiredTablesCount: requiredTables.length,
+            missingTables,
+            missingColumns
+          },
+          tables: tableRows.map(t => ({
+            name: t.name,
+            estimatedRows: Number(t.estimatedRows || 0),
+            sizeBytes: Number(t.dataBytes || 0) + Number(t.indexBytes || 0),
+            engine: t.engine || 'InnoDB'
+          })),
+          checkedAt: new Date().toISOString()
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = AdminController;

@@ -16,5 +16,6 @@ router.put('/reports/:id', requireAdmin, AdminController.updateReportStatus);
 router.get('/calls', requireAdmin, AdminController.getCallAnalytics);
 router.get('/settings', requireAdmin, AdminController.getSettings);
 router.put('/settings', requireAdmin, AdminController.updateSettings);
+router.get('/database', requireAdmin, AdminController.getDatabaseHealth);
 
 module.exports = router;

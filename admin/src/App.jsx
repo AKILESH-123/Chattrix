@@ -10,6 +10,7 @@ import Calls from './pages/Calls';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import ComingSoon from './pages/ComingSoon';
+import DatabaseHealth from './pages/DatabaseHealth';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -72,7 +73,7 @@ export default function App() {
               <Route path="roles" element={<ComingSoon group="Administration" title="Roles & Permissions" description="Configure granular RBAC permissions for Super Admin, Admin, Moderator, and Support." />} />
               <Route path="audit-logs" element={<ComingSoon group="Administration" title="Audit Logs" description="Immutable history of all administrative actions." />} />
               <Route path="system/server" element={<ComingSoon group="System Management" title="Server Monitoring" description="Render backend uptime, response times, and health checks." />} />
-              <Route path="system/database" element={<ComingSoon group="System Management" title="Database Health" description="TiDB Cloud connection status, table counts, and migration health." />} />
+              <Route path="system/database" element={<DatabaseHealth />} />
               <Route path="system/socket" element={<ComingSoon group="System Management" title="Socket.IO Monitor" description="Real-time WebSocket connection and event monitoring." />} />
               <Route path="system/errors" element={<ComingSoon group="System Management" title="Error Logs" description="Recent backend exceptions and failure diagnostics." />} />
               <Route path="settings/security" element={<Settings />} />
