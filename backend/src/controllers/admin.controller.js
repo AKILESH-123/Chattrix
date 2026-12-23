@@ -176,9 +176,6 @@ class AdminController {
         [targetUserId]
       );
 
-      console.log('[ADMIN LOGIN] Email:', email.toLowerCase().trim());
-      console.log('[ADMIN LOGIN] Matching users:', rows.length);
-
       if (rows.length === 0) {
         return res.status(404).json({ success: false, message: 'User not found.' });
       }
@@ -223,15 +220,20 @@ class AdminController {
   static async updateUserStatus(req, res, next) {
     try {
       const targetUserId = req.params.id;
-      const { status } = req.body; // 'ACTIVE', 'BLOCKED', 'SUSPENDED', 'DELETED'
+      const adminId = req.user?.userId || 0;
+      const { status, reason = null, durationHours = null } = req.body; // 'ACTIVE', 'BLOCKED', 'SUSPENDED', 'DELETED'
 
       if (!['ACTIVE', 'BLOCKED', 'SUSPENDED', 'DELETED'].includes(status)) {
         return res.status(400).json({ success: false, message: 'Invalid status value.' });
       }
 
       // Check if target user is an ADMIN
-      const [targetUsers] = await pool.query('SELECT id, role FROM users WHERE id = ?', [targetUserId]);
-      if (targetUsers.length > 0 && targetUsers[0].role === 'ADMIN' && status !== 'ACTIVE') {
+      const [targetUsers] = await pool.query('SELECT id, role, account_status FROM users WHERE id = ?', [targetUserId]);
+      if (targetUsers.length === 0) {
+        return res.status(404).json({ success: false, message: 'User not found.' });
+      }
+      const previousStatus = targetUsers[0].account_status;
+      if (targetUsers[0].role === 'ADMIN' && status !== 'ACTIVE') {
         return res.status(400).json({
           success: false,
           message: 'Admin accounts cannot be blocked or suspended.'
@@ -240,14 +242,146 @@ class AdminController {
 
       await pool.query('UPDATE users SET account_status = ? WHERE id = ?', [status, targetUserId]);
 
+      // Track restrictions & expiry
+      let expiresAt = null;
+      if (status === 'SUSPENDED' || status === 'BLOCKED') {
+        await pool.query(
+          'UPDATE user_restrictions SET is_active = FALSE WHERE user_id = ? AND is_active = TRUE',
+          [targetUserId]
+        );
+        if (status === 'SUSPENDED' && durationHours && Number(durationHours) > 0) {
+          expiresAt = new Date(Date.now() + Number(durationHours) * 3600 * 1000);
+        }
+        await pool.query(
+          `INSERT INTO user_restrictions (user_id, admin_id, restriction_type, reason, expires_at, is_active)
+           VALUES (?, ?, ?, ?, ?, TRUE)`,
+          [targetUserId, adminId, status, reason, expiresAt]
+        );
+      } else if (status === 'ACTIVE') {
+        await pool.query(
+          'UPDATE user_restrictions SET is_active = FALSE WHERE user_id = ? AND is_active = TRUE',
+          [targetUserId]
+        );
+      }
+
       // If blocked/suspended/deleted, revoke all active sessions immediately
       if (status !== 'ACTIVE') {
         await pool.query('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = ?', [targetUserId]);
       }
 
+      // Record immutable audit log
+      await pool.query(
+        `INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, reason, metadata)
+         VALUES (?, ?, 'USER', ?, ?, ?)`,
+        [
+          adminId,
+          `USER_STATUS_${status}`,
+          targetUserId,
+          reason,
+          JSON.stringify({ previousStatus, newStatus: status, expiresAt })
+        ]
+      );
+
       return res.status(200).json({
         success: true,
-        message: `User status changed to ${status}.`
+        message: `User status changed to ${status}.`,
+        data: { status, expiresAt }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // POST /api/v1/admin/users/:id/email
+  static async sendUserEmail(req, res, next) {
+    try {
+      const targetUserId = req.params.id;
+      const adminId = req.user?.userId || 0;
+      const { subject, message, template = 'custom' } = req.body;
+
+      if (!subject || !message) {
+        return res.status(400).json({
+          success: false,
+          message: 'Subject and message are required.'
+        });
+      }
+
+      const [users] = await pool.query('SELECT id, email FROM users WHERE id = ?', [targetUserId]);
+      if (users.length === 0) {
+        return res.status(404).json({ success: false, message: 'User not found.' });
+      }
+      const recipient = users[0].email;
+
+      if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+        return res.status(503).json({
+          success: false,
+          message: 'SMTP email is not configured on the server. Set SMTP_HOST, SMTP_USER, and SMTP_PASS in Render Environment Variables.'
+        });
+      }
+
+      let nodemailer;
+      try {
+        nodemailer = require('nodemailer');
+      } catch {
+        return res.status(503).json({
+          success: false,
+          message: 'nodemailer package is not installed on the backend. Run npm install nodemailer in backend/.'
+        });
+      }
+
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587', 10),
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS
+        }
+      });
+
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: recipient,
+        subject: String(subject).trim(),
+        text: String(message).trim()
+      });
+
+      await pool.query(
+        `INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, reason, metadata)
+         VALUES (?, 'SEND_USER_EMAIL', 'USER', ?, ?, ?)`,
+        [
+          adminId,
+          targetUserId,
+          String(subject).trim(),
+          JSON.stringify({ template, recipient })
+        ]
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: `Email sent to ${recipient}.`
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/v1/admin/audit-logs
+  static async getAuditLogs(req, res, next) {
+    try {
+      const limit = Math.min(parseInt(req.query.limit || '50', 10), 200);
+      const [logs] = await pool.query(
+        `SELECT l.id, l.admin_id, u.email AS admin_email, l.action, l.target_type,
+                l.target_id, l.reason, l.metadata, l.created_at
+         FROM admin_audit_logs l
+         LEFT JOIN users u ON l.admin_id = u.id
+         ORDER BY l.created_at DESC
+         LIMIT ?`,
+        [limit]
+      );
+      return res.status(200).json({
+        success: true,
+        data: { logs }
       });
     } catch (error) {
       next(error);
