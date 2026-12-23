@@ -511,6 +511,83 @@ class AdminController {
     }
   }
 
+  // GET /api/v1/admin/conversations (Privacy-safe metadata only; no message content exposed)
+  static async getConversations(req, res, next) {
+    try {
+      const search = (req.query.search || '').trim();
+      const typeFilter = (req.query.type || '').trim().toUpperCase();
+      const whereClauses = [];
+      const params = [];
+
+      if (typeFilter === 'DIRECT' || typeFilter === 'GROUP') {
+        whereClauses.push('c.conversation_type = ?');
+        params.push(typeFilter);
+      }
+
+      if (search) {
+        whereClauses.push(
+          `(c.name LIKE ? OR CAST(c.id AS CHAR) = ? OR EXISTS (
+              SELECT 1 FROM conversation_members cm_s
+              JOIN users u_s ON cm_s.user_id = u_s.id
+              LEFT JOIN user_profiles p_s ON u_s.id = p_s.user_id
+              WHERE cm_s.conversation_id = c.id
+                AND (u_s.email LIKE ? OR p_s.full_name LIKE ?)
+            ))`
+        );
+        const like = `%${search}%`;
+        params.push(like, search, like, like);
+      }
+
+      const whereSql = whereClauses.length ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+      const [convs] = await pool.query(
+        `SELECT
+           c.id, c.uuid, c.conversation_type, c.name, c.group_image,
+           c.created_at, c.updated_at,
+           (SELECT COUNT(*) FROM conversation_members cm WHERE cm.conversation_id = c.id AND cm.left_at IS NULL) AS member_count,
+           (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count,
+           (SELECT MAX(m.created_at) FROM messages m WHERE m.conversation_id = c.id) AS last_message_at
+         FROM conversations c
+         ${whereSql}
+         ORDER BY IFNULL((SELECT MAX(m2.created_at) FROM messages m2 WHERE m2.conversation_id = c.id), c.updated_at) DESC
+         LIMIT 100`,
+        params
+      );
+
+      let participantsByConv = {};
+      if (convs.length > 0) {
+        const ids = convs.map(c => c.id);
+        const [members] = await pool.query(
+          `SELECT cm.conversation_id, u.id AS user_id, u.email,
+                  p.full_name, p.username, p.profile_image, p.is_online, cm.role
+           FROM conversation_members cm
+           JOIN users u ON cm.user_id = u.id
+           LEFT JOIN user_profiles p ON u.id = p.user_id
+           WHERE cm.conversation_id IN (?) AND cm.left_at IS NULL`,
+          [ids]
+        );
+        for (const m of members) {
+          if (!participantsByConv[m.conversation_id]) {
+            participantsByConv[m.conversation_id] = [];
+          }
+          participantsByConv[m.conversation_id].push(m);
+        }
+      }
+
+      const enriched = convs.map(c => ({
+        ...c,
+        participants: participantsByConv[c.id] || []
+      }));
+
+      return res.status(200).json({
+        success: true,
+        data: { conversations: enriched }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // GET /api/v1/admin/database (Read-only TiDB/MySQL health & schema diagnostics)
   static async getDatabaseHealth(req, res, next) {
     try {
