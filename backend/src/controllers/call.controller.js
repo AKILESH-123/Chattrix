@@ -125,7 +125,17 @@ class CallController {
         });
       }
 
-      // Check if receiver is already in an active call
+      // Auto-cleanup stale calls stuck in active states so users never get permanently blocked with 409 USER_BUSY
+      await connection.query(
+        `UPDATE calls
+         SET status = CASE WHEN status IN ('CALLING', 'RINGING') THEN 'MISSED' ELSE 'ENDED' END,
+             ended_at = NOW(),
+             end_reason = 'stale_cleanup'
+         WHERE (status IN ('CALLING', 'RINGING') AND started_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE))
+            OR (status IN ('ACCEPTED', 'CONNECTED') AND started_at < DATE_SUB(NOW(), INTERVAL 2 HOUR))`
+      );
+
+      // Check if receiver is genuinely busy in an active recent call
       const [busyRows] = await connection.query(
         `SELECT c.id FROM calls c
          JOIN call_participants cp ON c.id = cp.call_id
