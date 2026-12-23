@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
-  BarChart3,
-  Activity,
   Users,
   UserPlus,
   BadgeCheck,
@@ -12,26 +10,10 @@ import {
   MessagesSquare,
   PhoneCall,
   Video,
-  History,
-  Image,
-  FileText,
-  HardDrive,
+  BarChart3,
   ShieldAlert,
   ShieldCheck,
-  Ban,
-  Bell,
-  Megaphone,
-  LifeBuoy,
-  UserCog,
-  KeyRound,
-  ScrollText,
-  Server,
-  Database,
-  Radio,
-  AlertTriangle,
   Settings as SettingsIcon,
-  Lock,
-  Info,
   LogOut,
   ChevronRight,
   ChevronDown,
@@ -39,22 +21,20 @@ import {
   Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import Avatar from './Avatar';
 
-const navGroups = [
+const navItems = [
   {
-    id: 'main',
-    title: 'MAIN DASHBOARD',
-    items: [
-      { to: '/', label: 'Overview Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/analytics', label: 'Analytics & Insights', icon: BarChart3 },
-      { to: '/live-activity', label: 'Live Activity', icon: Activity },
-    ],
+    id: 'overview',
+    label: 'Overview',
+    to: '/',
+    end: true,
+    icon: LayoutDashboard,
   },
   {
     id: 'users',
-    title: 'USER MANAGEMENT',
-    items: [
+    label: 'Users',
+    icon: Users,
+    children: [
       { to: '/users', label: 'All Users', icon: Users },
       { to: '/users/new', label: 'New Registrations', icon: UserPlus },
       { to: '/users/verified', label: 'Verified Users', icon: BadgeCheck },
@@ -62,81 +42,45 @@ const navGroups = [
     ],
   },
   {
-    id: 'comm',
-    title: 'COMMUNICATION',
-    items: [
+    id: 'messages',
+    label: 'Messages',
+    icon: MessageSquare,
+    children: [
       { to: '/conversations', label: 'Conversations', icon: MessagesSquare },
-      { to: '/messages/analytics', label: 'Message Analytics', icon: BarChart3 },
       { to: '/calls', label: 'Calls & History', icon: PhoneCall },
       { to: '/calls/video', label: 'Video Calls', icon: Video },
     ],
   },
   {
-    id: 'media',
-    title: 'CONTENT & MEDIA',
-    items: [
-      { to: '/media/images', label: 'Image Management', icon: Image },
-      { to: '/media/files', label: 'File Management', icon: FileText },
-      { to: '/media/storage', label: 'Storage Analytics', icon: HardDrive },
-    ],
+    id: 'analytics',
+    label: 'Analytics',
+    to: '/analytics',
+    icon: BarChart3,
   },
   {
     id: 'moderation',
-    title: 'TRUST & MODERATION',
-    items: [
+    label: 'Moderation',
+    icon: ShieldAlert,
+    children: [
       { to: '/reports', label: 'User Reports', icon: ShieldAlert },
-      { to: '/moderation', label: 'Moderation Center', icon: ShieldCheck },
-      { to: '/moderation/blocked', label: 'Blocked Accounts', icon: Ban },
+      { to: '/moderation', label: 'Content Moderation', icon: ShieldCheck },
     ],
   },
   {
-    id: 'notify',
-    title: 'NOTIFICATIONS & SUPPORT',
-    items: [
-      { to: '/notifications', label: 'Notification Center', icon: Bell },
-      { to: '/announcements', label: 'Announcements', icon: Megaphone },
-      { to: '/support', label: 'Support Tickets', icon: LifeBuoy },
-    ],
-  },
-  {
-    id: 'admin',
-    title: 'ADMINISTRATION',
-    items: [
-      { to: '/administrators', label: 'Admin Users', icon: UserCog },
-      { to: '/roles', label: 'Roles & Permissions', icon: KeyRound },
-      { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
-    ],
-  },
-  {
-    id: 'system',
-    title: 'SYSTEM MANAGEMENT',
-    items: [
-      { to: '/system/server', label: 'Server Monitoring', icon: Server },
-      { to: '/system/database', label: 'Database Health', icon: Database },
-      { to: '/system/socket', label: 'Socket.IO Monitor', icon: Radio },
-      { to: '/system/errors', label: 'Error Logs', icon: AlertTriangle },
-    ],
-  },
-  {
-    id: 'config',
-    title: 'CONFIGURATION',
-    items: [
-      { to: '/settings', label: 'General Settings', icon: SettingsIcon },
-      { to: '/settings/security', label: 'Security Settings', icon: Lock },
-      { to: '/settings/about', label: 'Application Info', icon: Info },
-    ],
+    id: 'settings',
+    label: 'Settings',
+    to: '/settings',
+    icon: SettingsIcon,
   },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
   const { admin, logout } = useAuth();
-  const [expanded, setExpanded] = useState(() => ({
-    main: true,
+  const [expanded, setExpanded] = useState({
     users: true,
-    comm: true,
-    moderation: true,
-    config: true,
-  }));
+    messages: true,
+    moderation: false,
+  });
 
   const toggleGroup = (id) => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -152,13 +96,14 @@ export default function Sidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#1A0B3D] via-[#220F52] to-[#160836] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#1D1044] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
         <div className="flex flex-col min-h-0 flex-1">
-          {/* Logo Header */}
-          <div className="relative p-3 shrink-0 border-b border-white/10">
-            <div className="px-3 py-2 flex flex-col items-center text-center">
+          {/* Centered Chattrix Brand Header */}
+          <div className="relative p-4 shrink-0 border-b border-white/10">
+            <div className="flex flex-col items-center text-center">
               <img
                 src="/chattrix_logo_light.jpg"
                 alt="Chattrix"
@@ -175,67 +120,83 @@ export default function Sidebar({ isOpen, onClose }) {
 
             <button
               onClick={onClose}
-              className="lg:hidden p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg"
+              className="lg:hidden absolute top-3 right-3 p-1.5 text-purple-200 hover:text-white rounded-lg"
               aria-label="Close sidebar"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Expandable Navigation Groups */}
-          <nav className="p-3 space-y-2 overflow-y-auto flex-1">
-            {navGroups.map((group) => {
-              const isExpanded = !!expanded[group.id];
+          {/* Clean 6-Item Navigation */}
+          <nav className="p-3 space-y-1 overflow-y-auto flex-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+
+              if (!item.children) {
+                return (
+                  <NavLink
+                    key={item.id}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => {
+                      if (window.innerWidth < 1024) onClose();
+                    }}
+                    className={({ isActive }) =>
+                      `group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-md shadow-purple-950/50'
+                          : 'text-purple-100/80 hover:text-white hover:bg-white/10'
+                      }`
+                    }
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon className="h-4.5 w-4.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                  </NavLink>
+                );
+              }
+
+              const isExpanded = !!expanded[item.id];
               return (
-                <div key={group.id} className="space-y-0.5">
+                <div key={item.id} className="space-y-1">
                   <button
                     type="button"
-                    onClick={() => toggleGroup(group.id)}
-                    className="w-full flex items-center justify-between px-3 py-1.5 text-[10.5px] font-semibold tracking-wider text-purple-200/60 hover:text-white uppercase transition-colors cursor-pointer"
+                    onClick={() => toggleGroup(item.id)}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-purple-100/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   >
-                    <span>{group.title}</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon className="h-4.5 w-4.5 shrink-0 text-purple-200/80" />
+                      <span className="truncate">{item.label}</span>
+                    </div>
                     {isExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                      <ChevronDown className="h-4 w-4 opacity-70" />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 opacity-70" />
+                      <ChevronRight className="h-4 w-4 opacity-70" />
                     )}
                   </button>
 
                   {isExpanded && (
-                    <div className="space-y-0.5">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
+                    <div className="pl-4 space-y-0.5">
+                      {item.children.map((child) => {
+                        const ChildIcon = child.icon;
                         return (
                           <NavLink
-                            key={item.to}
-                            to={item.to}
-                            end={item.end}
+                            key={child.to}
+                            to={child.to}
                             onClick={() => {
                               if (window.innerWidth < 1024) onClose();
                             }}
                             className={({ isActive }) =>
-                              `group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${isActive
-                                ? 'bg-gradient-to-r from-[#7047EB] to-[#8B5CF6] text-white font-semibold shadow-md shadow-purple-950/50'
-                                : 'text-purple-100/80 hover:text-white hover:bg-white/10'
+                              `group flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${
+                                isActive
+                                  ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-sm'
+                                  : 'text-purple-200/75 hover:text-white hover:bg-white/10'
                               }`
                             }
                           >
-                            {({ isActive }) => (
-                              <>
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <Icon
-                                    className={`h-4 w-4 shrink-0 transition-colors ${isActive
-                                      ? 'text-white'
-                                      : 'text-purple-200/70 group-hover:text-white'
-                                      }`}
-                                  />
-                                  <span className="truncate">{item.label}</span>
-                                </div>
-                                {isActive && (
-                                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)] opacity-70" />
-                                )}
-                              </>
-                            )}
+                            <ChildIcon className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{child.label}</span>
                           </NavLink>
                         );
                       })}
@@ -247,7 +208,7 @@ export default function Sidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        {/* Flowing purple wave above profile footer matching reference */}
+        {/* Flowing purple wave + Super Admin Footer */}
         <div className="relative shrink-0 overflow-hidden">
           <svg
             viewBox="0 0 256 36"
@@ -265,48 +226,45 @@ export default function Sidebar({ isOpen, onClose }) {
             />
           </svg>
 
-          {/* Admin Profile Footer matching reference */}
           <div className="px-4 pt-1 pb-4 bg-[#2A1163] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative shrink-0">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#6334E3] to-[#9366FF] flex items-center justify-center shadow-md shadow-purple-950/60">
-                <Crown className="h-5 w-5 text-white" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#6334E3] to-[#9366FF] flex items-center justify-center shadow-md shadow-purple-950/60">
+                  <Crown className="h-5 w-5 text-white" />
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-[#2A1163]" />
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-[#160836]" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">Super Admin</p>
+                <p className="text-[11px] text-purple-200/75 truncate">
+                  {admin?.fullName || admin?.email || 'Administrator'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">
-                Super Admin
-              </p>
-              <p className="text-[11px] text-purple-200/75 truncate">
-                {admin?.fullName || admin?.email || 'Administrator'}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <NavLink
-              to="/settings"
-              onClick={() => {
-                if (window.innerWidth < 1024) onClose();
-              }}
-              className="p-1.5 rounded-lg text-purple-200/80 hover:text-white hover:bg-white/10 transition-colors"
-              title="Settings"
-              aria-label="Settings"
-            >
-              <SettingsIcon className="h-4 w-4" />
-            </NavLink>
-            <button
-              type="button"
-              onClick={logout}
-              className="p-1.5 rounded-lg text-purple-200/80 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
-              title="Sign Out"
-              aria-label="Sign Out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <NavLink
+                to="/settings"
+                onClick={() => {
+                  if (window.innerWidth < 1024) onClose();
+                }}
+                className="p-1.5 rounded-lg text-purple-200/80 hover:text-white hover:bg-white/10 transition-colors"
+                title="Settings"
+                aria-label="Settings"
+              >
+                <SettingsIcon className="h-4 w-4" />
+              </NavLink>
+              <button
+                type="button"
+                onClick={logout}
+                className="p-1.5 rounded-lg text-purple-200/80 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                title="Sign Out"
+                aria-label="Sign Out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        </div>
         </div>
       </aside>
     </>
