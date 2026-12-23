@@ -133,7 +133,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   void _scheduleNavigation() {
-    _navTimer = Timer(const Duration(milliseconds: 5000), () async {
+    _navTimer = Timer(const Duration(milliseconds: 2200), () async {
+      if (!mounted) return;
+
+      await ref.read(authProvider.notifier).checkAuth();
       if (!mounted) return;
 
       final auth = ref.read(authProvider);

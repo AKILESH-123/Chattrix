@@ -1,23 +1,42 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Plus, MoreVertical, Eye, Ban, CheckCircle, Trash2, 
   ShieldAlert, Mail, Calendar, MessageSquare, PhoneCall, 
-  ExternalLink, User, Lock, Activity
+  ExternalLink, User, Lock, Activity, Users as UsersIcon, Wifi
 } from 'lucide-react';
 import api from '../services/api';
 import Avatar from '../components/Avatar';
 import StatusBadge from '../components/StatusBadge';
+import StatCard from '../components/StatCard';
 import { PageHeader, SearchBar, FilterSelect } from '../components/PageHeader';
 import { Drawer, ConfirmDialog, Modal } from '../components/Dialogs';
 import { LoadingSkeleton, EmptyState, ErrorState } from '../components/StateFeedback';
 
 export default function Users() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [openMenuUserId, setOpenMenuUserId] = useState(null);
+  const [metrics, setMetrics] = useState(null);
+
+  useEffect(() => {
+    const closeMenu = () => setOpenMenuUserId(null);
+    window.addEventListener('click', closeMenu);
+    return () => window.removeEventListener('click', closeMenu);
+  }, []);
+
+  useEffect(() => {
+    api.get('/admin/dashboard')
+      .then((res) => {
+        if (res?.success) setMetrics(res.data?.metrics || null);
+      })
+      .catch(() => {});
+  }, []);
 
   // User Drawer details state
   const [selectedUserId, setSelectedUserId] = useState(null);
@@ -119,8 +138,9 @@ export default function Users() {
     <div className="space-y-6 animate-fade-in">
       {/* Page Header */}
       <PageHeader
-        title="Users"
-        subtitle="Manage Chattrix user accounts, identity security, and account status"
+        title="All Users"
+        subtitle="Manage and monitor all Chattrix users in one place."
+        icon={UsersIcon}
         actions={
           <button
             onClick={() => setAddUserModalOpen(true)}
@@ -131,6 +151,38 @@ export default function Users() {
           </button>
         }
       />
+
+      {/* KPI Sparkline Cards matching reference screenshot */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Users"
+          value={metrics?.totalUsers ?? users.length}
+          subtitle={`${metrics?.newUsersToday ?? 0} joined today`}
+          icon={UsersIcon}
+          color="purple"
+        />
+        <StatCard
+          title="Active Users"
+          value={metrics?.activeUsers ?? users.filter((u) => u.accountStatus === 'ACTIVE').length}
+          subtitle="Active accounts"
+          icon={Wifi}
+          color="emerald"
+        />
+        <StatCard
+          title="Total Calls"
+          value={(metrics?.voiceCalls ?? 0) + (metrics?.videoCalls ?? 0)}
+          subtitle={`${metrics?.voiceCalls ?? 0} voice • ${metrics?.videoCalls ?? 0} video`}
+          icon={PhoneCall}
+          color="indigo"
+        />
+        <StatCard
+          title="Abuse Reports"
+          value={metrics?.pendingReports ?? 0}
+          subtitle="Pending review"
+          icon={ShieldAlert}
+          color="rose"
+        />
+      </div>
 
       {/* Filter and Search Bar */}
       <div className="glass-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -202,7 +254,7 @@ export default function Users() {
                   <tr
                     key={u.id}
                     className="hover:bg-[var(--bg-hover)] transition-colors group cursor-pointer"
-                    onClick={() => openUserDetails(u.id)}
+                    onClick={() => navigate(`/users/${u.id}`)}
                   >
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
@@ -225,13 +277,7 @@ export default function Users() {
                     </td>
 
                     <td className="py-4 px-6">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                        u.role === 'ADMIN'
-                          ? 'bg-purple-50 text-[var(--brand-primary)] border border-purple-200 dark:bg-purple-950/40'
-                          : 'bg-slate-100 dark:bg-slate-800 text-[var(--text-secondary)]'
-                      }`}>
-                        {u.role}
-                      </span>
+                      <StatusBadge role={u.role} />
                     </td>
 
                     <td className="py-4 px-6 text-xs text-[var(--text-muted)]">
@@ -242,34 +288,95 @@ export default function Users() {
                       {new Date(u.created_at).toLocaleDateString()}
                     </td>
 
-                    <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-4 px-6 text-right relative" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center justify-end gap-1 relative">
                         <button
-                          onClick={() => openUserDetails(u.id)}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--bg-muted)] transition-colors"
-                          title="View Details"
+                          onClick={() => navigate(`/users/${u.id}`)}
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
+                          title="View Profile"
                         >
                           <Eye className="h-4 w-4" />
                         </button>
 
-                        {u.role !== 'ADMIN' && (
-                          u.account_status === 'ACTIVE' ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuUserId((prev) => (prev === u.id ? null : u.id))
+                          }
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
+                          title="More Actions"
+                          aria-label="More Actions"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+
+                        {openMenuUserId === u.id && (
+                          <div className="absolute right-0 top-9 w-48 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-main)] shadow-xl p-1.5 z-40 text-left">
                             <button
-                              onClick={() => confirmStatusChange(u, 'BLOCKED')}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                              title="Block User"
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuUserId(null);
+                                navigate(`/users/${u.id}`);
+                              }}
+                              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
                             >
-                              <Ban className="h-4 w-4" />
+                              <Eye className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                              View Profile
                             </button>
-                          ) : (
-                            <button
-                              onClick={() => confirmStatusChange(u, 'ACTIVE')}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-                              title="Activate User"
+
+                            <a
+                              href={`mailto:${u.email}`}
+                              onClick={() => setOpenMenuUserId(null)}
+                              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                             >
-                              <CheckCircle className="h-4 w-4" />
-                            </button>
-                          )
+                              <Mail className="h-3.5 w-3.5 text-[var(--info-text)]" />
+                              Send Email
+                            </a>
+
+                            {u.role !== 'ADMIN' && (
+                              <>
+                                <div className="my-1 border-t border-[var(--border-light)]" />
+                                {u.account_status === 'ACTIVE' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuUserId(null);
+                                        confirmStatusChange(u, 'SUSPENDED');
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[var(--warning-text)] hover:bg-[var(--warning-bg)] transition-colors cursor-pointer"
+                                    >
+                                      <ShieldAlert className="h-3.5 w-3.5" />
+                                      Suspend User
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuUserId(null);
+                                        confirmStatusChange(u, 'BLOCKED');
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[var(--danger-text)] hover:bg-[var(--danger-bg)] transition-colors cursor-pointer"
+                                    >
+                                      <Ban className="h-3.5 w-3.5" />
+                                      Block User
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuUserId(null);
+                                      confirmStatusChange(u, 'ACTIVE');
+                                    }}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[var(--success-text)] hover:bg-[var(--success-bg)] transition-colors cursor-pointer"
+                                  >
+                                    <CheckCircle className="h-3.5 w-3.5" />
+                                    Reactivate User
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
                         )}
                       </div>
                     </td>

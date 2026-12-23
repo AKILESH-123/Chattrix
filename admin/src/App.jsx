@@ -6,6 +6,7 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Users from './pages/Users';
+import UserProfile from './pages/UserProfile';
 import Calls from './pages/Calls';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
@@ -50,6 +51,7 @@ export default function App() {
             >
               <Route index element={<Dashboard />} />
               <Route path="users" element={<Users />} />
+              <Route path="users/:id" element={<UserProfile />} />
               <Route path="calls" element={<Calls />} />
               <Route path="reports" element={<Reports />} />
               <Route path="settings" element={<Settings />} />

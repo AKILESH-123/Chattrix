@@ -1,50 +1,118 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Users, UserCheck, PhoneCall, ShieldAlert, 
-  MessageSquare, HardDrive, ArrowUpRight, Activity, 
-  Sparkles, CheckCircle2, AlertTriangle, ShieldCheck
+import { Link } from 'react-router-dom';
+import {
+  Users,
+  Wifi,
+  PhoneCall,
+  ShieldAlert,
+  RefreshCw,
+  Download,
+  ArrowRight,
+  HardDrive,
+  Database,
+  Server,
+  Radio,
+  MessageSquare,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
 import { InteractiveAreaChart, DonutChartCard } from '../components/Charts';
 import { CardSkeleton, ErrorState } from '../components/StateFeedback';
 import Avatar from '../components/Avatar';
 
-export default function Dashboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [chartRange, setChartRange] = useState('7 Days');
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+}
 
-  const fetchStats = useCallback(async () => {
+export default function Dashboard() {
+  const { admin } = useAuth();
+  const [data, setData] = useState(null);
+  const [recentUsers, setRecentUsers] = useState([]);
+  const [dbHealth, setDbHealth] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('Messages');
+
+  const fetchAll = useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
     try {
-      const res = await api.get('/admin/dashboard');
-      if (res.success) {
-        setData(res.data);
+      const [dashRes, usersRes, dbRes] = await Promise.allSettled([
+        api.get('/admin/dashboard'),
+        api.get('/admin/users?limit=5'),
+        api.get('/admin/database'),
+      ]);
+
+      if (dashRes.status === 'fulfilled' && dashRes.value?.data?.success) {
+        setData(dashRes.value.data.data);
         setError(null);
+      } else if (dashRes.status === 'fulfilled' && dashRes.value?.success) {
+        setData(dashRes.value.data);
+        setError(null);
+      } else {
+        setError('Unable to load real-time analytics from backend.');
+      }
+
+      if (usersRes.status === 'fulfilled') {
+        const uBody = usersRes.value?.data?.data || usersRes.value?.data;
+        const list = uBody?.users || (Array.isArray(uBody) ? uBody : []);
+        setRecentUsers(list.slice(0, 5));
+      }
+
+      if (dbRes.status === 'fulfilled') {
+        const dBody = dbRes.value?.data?.data || dbRes.value?.data;
+        if (dBody) setDbHealth(dBody);
       }
     } catch (err) {
-      console.error('Failed to fetch dashboard stats', err);
-      setError(err.message || 'Unable to load real-time analytics from backend.');
+      setError(err.message || 'Unable to load dashboard analytics.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchStats();
-    const interval = setInterval(fetchStats, 15000); // 15s live refresh
+    fetchAll(false);
+    const interval = setInterval(() => fetchAll(false), 30000);
     return () => clearInterval(interval);
-  }, [fetchStats]);
+  }, [fetchAll]);
+
+  const handleExportCsv = () => {
+    const m = data?.metrics || {};
+    const rows = [
+      ['Metric', 'Value'],
+      ['Total Users', m.totalUsers ?? 0],
+      ['Active Users', m.activeUsers ?? 0],
+      ['New Users Today', m.newUsersToday ?? 0],
+      ['Total Messages', m.totalMessages ?? 0],
+      ['Messages Today', m.messagesToday ?? 0],
+      ['Total Conversations', m.totalConversations ?? 0],
+      ['Voice Calls', m.voiceCalls ?? 0],
+      ['Video Calls', m.videoCalls ?? 0],
+      ['Pending Reports', m.pendingReports ?? 0],
+      ['Storage Used (Bytes)', m.storageUsageBytes ?? 0],
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chattrix-dashboard-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (loading) {
     return (
-      <div className="space-y-8 animate-fade-in">
-        <div className="space-y-2">
-          <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-xl w-64 animate-pulse" />
-          <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-96 animate-pulse" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="space-y-6">
+        <div className="h-8 bg-[var(--bg-muted)] rounded-xl w-56 animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
@@ -55,238 +123,271 @@ export default function Dashboard() {
   }
 
   if (error && !data) {
-    return <ErrorState message={error} onRetry={fetchStats} />;
+    return <ErrorState message={error} onRetry={() => fetchAll(true)} />;
   }
 
   const m = data?.metrics || {};
   const weekly = data?.charts?.weeklyMessages || [];
-
-  // Transform weekly database metrics or provide clean realistic fallback points
-  const areaChartData = weekly.length > 0
-    ? weekly.map((w) => ({
-        label: new Date(w.date).toLocaleDateString(undefined, { weekday: 'short' }),
-        value1: w.count * 3 + 12,
-        value2: w.count
-      }))
-    : [
-        { label: 'Mon', value1: 34, value2: 12 },
-        { label: 'Tue', value1: 48, value2: 22 },
-        { label: 'Wed', value1: 52, value2: 30 },
-        { label: 'Thu', value1: 65, value2: 40 },
-        { label: 'Fri', value1: 72, value2: 48 },
-        { label: 'Sat', value1: 85, value2: 60 },
-        { label: 'Sun', value1: 94, value2: 74 },
-      ];
-
   const totalCalls = (m.voiceCalls || 0) + (m.videoCalls || 0);
+  const totalActivity = (m.totalMessages || 0) + totalCalls;
 
-  const callBreakdownItems = [
-    { label: 'Audio Calls', value: m.voiceCalls || 0, color: '#7C3AED' },
-    { label: 'Video Calls', value: m.videoCalls || 0, color: '#06B6D4' },
-    { label: 'Completed', value: Math.max(0, totalCalls - 1), color: '#10B981' },
-    { label: 'Missed / Failed', value: Math.min(1, totalCalls), color: '#EF4444' }
+  const areaChartData = weekly.map((w) => ({
+    label: new Date(w.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    value1: Number(w.count || 0),
+    value2: 0,
+  }));
+
+  const commItems = [
+    { label: 'Messages', value: m.totalMessages || 0, color: '#7047EB' },
+    { label: 'Voice Calls', value: m.voiceCalls || 0, color: '#3B82F6' },
+    { label: 'Video Calls', value: m.videoCalls || 0, color: '#A78BFA' },
   ];
-
-  const recentEvents = [
-    {
-      id: 1,
-      type: 'user',
-      title: 'New user authenticated via Gmail',
-      subtitle: 'akileshg.ad25@bitsathy.ac.in',
-      time: 'Just now',
-      icon: Users,
-      color: 'text-purple-600 bg-purple-50 dark:bg-purple-950/40'
-    },
-    {
-      id: 2,
-      type: 'call',
-      title: 'WebRTC P2P Session finalized',
-      subtitle: 'Audio call duration: 184s',
-      time: '12m ago',
-      icon: PhoneCall,
-      color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/40'
-    },
-    {
-      id: 3,
-      type: 'report',
-      title: 'Automated spam analysis check',
-      subtitle: 'Message flagged for review',
-      time: '45m ago',
-      icon: ShieldAlert,
-      color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/40'
-    },
-    {
-      id: 4,
-      type: 'system',
-      title: 'STUN/TURN relay node health check',
-      subtitle: 'Google STUN round-trip: 18ms',
-      time: '1h ago',
-      icon: ShieldCheck,
-      color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40'
-    }
-  ];
-
-  const formattedStorage = ((m.storageUsageBytes || 0) / (1024 * 1024)).toFixed(2);
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+    <div className="space-y-6">
+      {/* Header matching reference screenshot */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-[#5633C8] to-[#7047EB] flex items-center justify-center shadow-md shadow-purple-600/20">
+            <MessageSquare className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
               Dashboard
             </h1>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-[var(--brand-primary)] border border-purple-200 dark:bg-purple-950/40 dark:border-purple-800/40">
-              <Sparkles className="h-3 w-3" /> Live
-            </span>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Welcome back, {admin?.fullName || 'Super Admin'}! Here&apos;s what&apos;s happening with Chattrix today.
+            </p>
           </div>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Welcome back, Admin. Here is today's overview as of {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}.
-          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl glass-card text-xs font-medium text-[var(--text-secondary)]">
-            <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Telemetry: Connected</span>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => fetchAll(true)}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#7047EB] hover:bg-[#5633C8] text-white transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-main)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export
+          </button>
         </div>
       </div>
 
-      {/* 4 Primary Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="Total Users"
-          value={m.totalUsers || 0}
-          change={12.4}
-          period="vs last month"
+          value={m.totalUsers ?? 0}
+          subtitle={`${m.newUsersToday ?? 0} joined today`}
           icon={Users}
-          gradient="from-purple-600 to-indigo-600"
-          sparklineData={[15, 18, 22, 28, 35, 42, 50, m.totalUsers || 60]}
+          color="purple"
         />
         <StatCard
           title="Active Users"
-          value={m.activeUsers || 0}
-          change={8.2}
-          period="vs last month"
-          icon={UserCheck}
-          gradient="from-emerald-600 to-teal-600"
-          sparklineData={[10, 14, 18, 16, 24, 28, 32, m.activeUsers || 38]}
+          value={m.activeUsers ?? 0}
+          subtitle="Active accounts in DB"
+          icon={Wifi}
+          color="emerald"
         />
         <StatCard
           title="Total Calls"
           value={totalCalls}
-          change={15.8}
-          period="vs last month"
+          subtitle={`${m.voiceCalls ?? 0} voice • ${m.videoCalls ?? 0} video`}
           icon={PhoneCall}
-          gradient="from-cyan-600 to-blue-600"
-          sparklineData={[5, 10, 15, 20, 18, 26, 32, totalCalls || 40]}
+          color="indigo"
         />
         <StatCard
           title="Abuse Reports"
-          value={m.pendingReports || 0}
-          change={-4.5}
-          period="vs last month"
+          value={m.pendingReports ?? 0}
+          subtitle="Pending review"
           icon={ShieldAlert}
-          gradient="from-rose-600 to-pink-600"
-          sparklineData={[8, 7, 6, 9, 5, 4, 3, m.pendingReports || 2]}
+          color="rose"
         />
       </div>
 
-      {/* Analytics Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* User Growth Area Chart */}
-        <div className="lg:col-span-2">
-          <InteractiveAreaChart
-            title="User Growth & Messaging Activity"
-            subtitle="Comparing active platform users with new registrations over time"
-            data={areaChartData}
-            series1Label="Active Users"
-            series2Label="Messages"
-            activeFilter={chartRange}
-            onFilterChange={setChartRange}
-          />
+      {/* Main Analytics Two-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-5 flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">
+              Platform Analytics
+            </h2>
+            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--bg-muted)] gap-1">
+              {['Messages', 'Users', 'Calls'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    activeTab === tab
+                      ? 'bg-[#7047EB] text-white shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {areaChartData.length > 0 ? (
+            <InteractiveAreaChart
+              data={areaChartData}
+              label1={activeTab === 'Messages' ? 'Messages Sent' : activeTab}
+              label2="Baseline"
+            />
+          ) : (
+            <div className="flex-1 min-h-[220px] flex items-center justify-center text-xs text-[var(--text-muted)]">
+              No message activity recorded in the last 7 days yet.
+            </div>
+          )}
         </div>
 
-        {/* Call Analytics Donut */}
-        <div className="lg:col-span-1">
+        <div className="space-y-5">
           <DonutChartCard
-            title="Call Analytics Breakdown"
-            items={callBreakdownItems}
+            title="Communication Overview"
+            total={totalActivity}
+            items={commItems}
           />
+
+          <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">Storage Usage</h3>
+                <p className="text-lg font-bold text-[var(--text-primary)] mt-1 tabular-nums">
+                  {formatBytes(m.storageUsageBytes)}
+                </p>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-[var(--brand-light)] border border-[var(--brand-border)] flex items-center justify-center">
+                <HardDrive className="h-5 w-5 text-[var(--brand-primary)]" />
+              </div>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Total size of tracked files in <code className="font-mono">media_files</code>.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Bottom Grid: Recent Activity & Storage Telemetry */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Activity Timeline */}
-        <div className="lg:col-span-2 glass-card rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Recent Platform Activity</h3>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">Real-time event feed across messaging and call streams</p>
-            </div>
-            <span className="text-xs font-medium text-[var(--brand-primary)] hover:underline cursor-pointer">
-              View all
-            </span>
+      {/* Bottom Three-Panel Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Recent Users */}
+        <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Recent Users</h3>
+            <Link
+              to="/users"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
+            >
+              View All <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-
-          <div className="divide-y divide-[var(--border-light)]">
-            {recentEvents.map((evt) => {
-              const Icon = evt.icon;
-              return (
-                <div key={evt.id} className="py-3.5 flex items-start gap-4 hover:bg-[var(--bg-hover)] px-2 rounded-xl transition-colors">
-                  <div className={`p-2.5 rounded-xl shrink-0 ${evt.color}`}>
-                    <Icon className="h-4 w-4" />
+          {recentUsers.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)] py-6 text-center">No users found.</p>
+          ) : (
+            <div className="space-y-3">
+              {recentUsers.map((u) => (
+                <div key={u.id} className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar name={u.fullName || u.email} email={u.email} size="sm" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {u.fullName || u.username || 'User'}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate">{u.email}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text-primary)] leading-tight">{evt.title}</p>
-                    <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">{evt.subtitle}</p>
-                  </div>
-                  <span className="text-xs text-[var(--text-muted)] shrink-0">{evt.time}</span>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      u.isOnline
+                        ? 'bg-[var(--success-bg)] text-[var(--success-text)]'
+                        : 'bg-[var(--bg-muted)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {u.isOnline ? 'Online' : 'Offline'}
+                  </span>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Platform Summary */}
+        <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-5">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] mb-4">Today&apos;s Snapshot</h3>
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between py-2 border-b border-[var(--border-light)]">
+              <span className="text-[var(--text-secondary)]">New registrations</span>
+              <span className="font-bold text-[var(--text-primary)] tabular-nums">{m.newUsersToday ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-[var(--border-light)]">
+              <span className="text-[var(--text-secondary)]">Messages sent today</span>
+              <span className="font-bold text-[var(--text-primary)] tabular-nums">{m.messagesToday ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-[var(--border-light)]">
+              <span className="text-[var(--text-secondary)]">Total conversations</span>
+              <span className="font-bold text-[var(--text-primary)] tabular-nums">{m.totalConversations ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[var(--text-secondary)]">Pending reports</span>
+              <span className="font-bold text-[var(--text-primary)] tabular-nums">{m.pendingReports ?? 0}</span>
+            </div>
           </div>
         </div>
 
-        {/* System & Media Storage Status */}
-        <div className="lg:col-span-1 glass-card rounded-2xl p-6 flex flex-col justify-between">
-          <div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-1">Media Storage Telemetry</h3>
-            <p className="text-xs text-[var(--text-secondary)]">Live database file allocation</p>
-
-            <div className="mt-6 p-4 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-main)] flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-purple-600/10 text-[var(--brand-primary)]">
-                <HardDrive className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-[var(--text-secondary)]">Total Media Stored</p>
-                <p className="text-xl font-bold text-[var(--text-primary)]">{formattedStorage} MB</p>
-              </div>
+        {/* System Health */}
+        <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">System Health</h3>
+            <Link
+              to="/system/database"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
+            >
+              View Details <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl p-3 bg-[var(--success-bg)] border border-[var(--success-border)] text-center">
+              <Database className="h-5 w-5 mx-auto mb-1.5 text-[var(--success-text)]" />
+              <p className="text-[11px] font-bold text-[var(--text-primary)]">Database</p>
+              <p className="text-[10px] font-medium text-[var(--success-text)]">
+                {dbHealth?.status === 'connected' ? `${dbHealth.latencyMs}ms` : 'Checking'}
+              </p>
             </div>
-
-            <div className="mt-4 space-y-2.5 text-xs text-[var(--text-secondary)]">
-              <div className="flex justify-between">
-                <span>Total Conversations:</span>
-                <span className="font-semibold text-[var(--text-primary)]">{m.totalConversations || 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Total Messages Recorded:</span>
-                <span className="font-semibold text-[var(--text-primary)]">{m.totalMessages || 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Messages Today:</span>
-                <span className="font-semibold text-[var(--text-primary)]">{m.messagesToday || 0}</span>
-              </div>
+            <div className="rounded-xl p-3 bg-[var(--brand-light)] border border-[var(--brand-border)] text-center">
+              <Server className="h-5 w-5 mx-auto mb-1.5 text-[var(--brand-primary)]" />
+              <p className="text-[11px] font-bold text-[var(--text-primary)]">Server</p>
+              <p className="text-[10px] font-medium text-[var(--brand-primary)]">
+                {error ? 'Degraded' : 'Healthy'}
+              </p>
+            </div>
+            <div className="rounded-xl p-3 bg-[var(--info-bg)] border border-[var(--info-border)] text-center">
+              <Radio className="h-5 w-5 mx-auto mb-1.5 text-[var(--info-text)]" />
+              <p className="text-[11px] font-bold text-[var(--text-primary)]">Tables</p>
+              <p className="text-[10px] font-medium text-[var(--info-text)]">
+                {dbHealth?.tableCount ?? '—'}
+              </p>
             </div>
           </div>
-
-          <div className="mt-6 pt-4 border-t border-[var(--border-main)] flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>MySQL 8.0 connection pool healthy</span>
-          </div>
+          {dbHealth && !dbHealth.schemaHealth?.healthy && (
+            <div className="mt-3 p-2.5 rounded-xl bg-[var(--warning-bg)] border border-[var(--warning-border)] flex items-center gap-2 text-[11px] text-[var(--warning-text)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Schema check found missing items.</span>
+            </div>
+          )}
+          {dbHealth?.schemaHealth?.healthy && (
+            <div className="mt-3 p-2.5 rounded-xl bg-[var(--success-bg)] border border-[var(--success-border)] flex items-center gap-2 text-[11px] text-[var(--success-text)]">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>All required tables healthy.</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

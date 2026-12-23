@@ -1,82 +1,41 @@
 import React from 'react';
 
-export default function StatusBadge({ status, size = 'md' }) {
-  const norm = (status || '').toUpperCase();
+export default function StatusBadge({ status, role, type }) {
+  const raw = String(status || role || type || '').toUpperCase();
 
-  const getStyle = () => {
-    switch (norm) {
-      case 'ACTIVE':
-      case 'RESOLVED':
-      case 'CONNECTED':
-      case 'ENDED':
-      case 'ONLINE':
-      case 'CONFIGURED':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40';
-      case 'PENDING':
-      case 'REVIEWING':
-      case 'UNDER_REVIEW':
-      case 'MISSED':
-      case 'MEDIUM':
-      case 'CONNECTING':
-        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/40';
-      case 'BLOCKED':
-      case 'SUSPENDED':
-      case 'BANNED':
-      case 'FAILED':
-      case 'HIGH':
-      case 'CRITICAL':
-        return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40';
-      case 'ONGOING':
-      case 'RINGING':
-        return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800/40';
-      case 'DISMISSED':
-      case 'REJECTED':
-      case 'DECLINED':
-      case 'LOW':
-      case 'OFFLINE':
-      case 'NOT_CONFIGURED':
-      default:
-        return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/50';
-    }
-  };
+  // Role pills (soft lavender, no dot)
+  if (role || raw === 'USER' || raw === 'ADMIN' || raw === 'SUPERADMIN' || raw === 'MODERATOR' || raw === 'SUPPORT') {
+    const label =
+      raw === 'SUPERADMIN'
+        ? 'Super Admin'
+        : raw.charAt(0) + raw.slice(1).toLowerCase();
+    return (
+      <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-[#5633C8] text-white shadow-xs">
+        {label}
+      </span>
+    );
+  }
 
-  const getDotStyle = () => {
-    switch (norm) {
-      case 'ACTIVE':
-      case 'RESOLVED':
-      case 'CONNECTED':
-      case 'ENDED':
-      case 'ONLINE':
-      case 'CONFIGURED':
-        return 'bg-emerald-500';
-      case 'PENDING':
-      case 'REVIEWING':
-      case 'UNDER_REVIEW':
-      case 'MISSED':
-      case 'MEDIUM':
-      case 'CONNECTING':
-        return 'bg-amber-500';
-      case 'BLOCKED':
-      case 'SUSPENDED':
-      case 'BANNED':
-      case 'FAILED':
-      case 'HIGH':
-      case 'CRITICAL':
-        return 'bg-rose-500';
-      case 'ONGOING':
-      case 'RINGING':
-        return 'bg-purple-500 animate-pulse';
-      default:
-        return 'bg-slate-400';
-    }
-  };
+  // Status pills with solid leading dot
+  let pillClass = 'bg-[var(--bg-muted)] text-[var(--text-secondary)]';
+  let dotClass = 'bg-slate-400';
+  let label = raw ? raw.charAt(0) + raw.slice(1).toLowerCase() : 'Unknown';
 
-  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';
+  if (raw === 'ACTIVE' || raw === 'ONLINE' || raw === 'COMPLETED' || raw === 'RESOLVED') {
+    pillClass = 'bg-[#E7F9F1] dark:bg-[#10B981]/15 text-[#0F9F6E] dark:text-[#34D399]';
+    dotClass = 'bg-[#10B981]';
+  } else if (raw === 'BLOCKED' || raw === 'SUSPENDED' || raw === 'FAILED' || raw === 'REJECTED' || raw === 'DELETED') {
+    pillClass = 'bg-[#FFE9EE] dark:bg-[#F43F5E]/15 text-[#E11D48] dark:text-[#FB7185]';
+    dotClass = 'bg-[#F43F5E]';
+  } else if (raw === 'PENDING' || raw === 'MISSED' || raw === 'UNDER_REVIEW') {
+    pillClass = 'bg-[#FFF6E5] dark:bg-[#F59E0B]/15 text-[#D97706] dark:text-[#FBBF24]';
+    dotClass = 'bg-[#F59E0B]';
+  }
 
   return (
-    <span className={`inline-flex items-center gap-1.5 font-medium rounded-full border ${getStyle()} ${sizeClass}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${getDotStyle()}`} />
-      {norm}
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${pillClass}`}>
+      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+      <span>{label}</span>
     </span>
   );
 }

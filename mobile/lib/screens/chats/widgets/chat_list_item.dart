@@ -352,17 +352,20 @@ class ChatListItem extends StatelessWidget {
   }
 
   String _formatTime(DateTime dt) {
+    final local = dt.toLocal();
     final now = DateTime.now();
-    final difference = now.difference(dt);
+    final msgDay = DateTime(local.year, local.month, local.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diffDays = today.difference(msgDay).inDays;
 
-    if (difference.inDays == 0) {
-      return DateFormat('hh:mm a').format(dt);
-    } else if (difference.inDays == 1) {
+    if (diffDays == 0) {
+      return DateFormat('h:mm a').format(local);
+    } else if (diffDays == 1) {
       return 'Yesterday';
-    } else if (difference.inDays < 7) {
-      return DateFormat.E().format(dt);
+    } else if (diffDays > 1 && diffDays < 7) {
+      return DateFormat.EEEE().format(local);
     } else {
-      return DateFormat('dd/MM/yy').format(dt);
+      return DateFormat('dd/MM/yyyy').format(local);
     }
   }
 }

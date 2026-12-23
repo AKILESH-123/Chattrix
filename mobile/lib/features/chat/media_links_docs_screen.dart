@@ -268,7 +268,7 @@ class _MediaLinksDocsScreenState extends State<MediaLinksDocsScreen> with Single
         final item = _linkItems[index];
         final url = item['url']?.toString() ?? '';
         final dateStr = item['createdAt'] != null
-            ? DateFormat('MMM d, y · h:mm a').format(DateTime.parse(item['createdAt'].toString()))
+            ? DateFormat('MMM d, y · hh:mm a').format(DateTime.parse(item['createdAt'].toString()).toLocal())
             : '';
 
         return ListTile(
@@ -323,7 +323,7 @@ class _MediaLinksDocsScreenState extends State<MediaLinksDocsScreen> with Single
         final fileName = item['fileName']?.toString() ?? 'Document';
         final fileSize = _formatFileSize(item['fileSize'] is int ? item['fileSize'] : 0);
         final dateStr = item['createdAt'] != null
-            ? DateFormat('MMM d, y').format(DateTime.parse(item['createdAt'].toString()))
+            ? DateFormat('MMM d, y').format(DateTime.parse(item['createdAt'].toString()).toLocal())
             : '';
 
         return ListTile(

@@ -36,6 +36,7 @@ import {
   ChevronRight,
   ChevronDown,
   X,
+  Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
@@ -151,22 +152,21 @@ export default function Sidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[var(--bg-sidebar)] border-r border-[var(--border-main)] flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-gradient-to-b from-[#1A0B3D] via-[#220F52] to-[#160836] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="flex flex-col min-h-0 flex-1">
           {/* Logo Header */}
-          <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-[var(--border-main)]">
+          <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-white/10">
             <div className="flex items-center gap-3">
               <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#5633C8] to-[#7047EB] flex items-center justify-center shadow-md shadow-purple-600/25">
                 <MessageSquare className="h-4.5 w-4.5 text-white" />
               </div>
               <div>
-                <span className="font-bold text-base tracking-tight text-[var(--text-primary)]">
+                <span className="font-bold text-base tracking-tight text-white">
                   CHATTRIX
                 </span>
-                <span className="text-[10px] block font-semibold text-[var(--brand-primary)] uppercase tracking-wider -mt-1">
+                <span className="text-[10px] block font-semibold text-purple-200/80 uppercase tracking-wider -mt-1">
                   Command Center 2.0
                 </span>
               </div>
@@ -190,7 +190,7 @@ export default function Sidebar({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.id)}
-                    className="w-full flex items-center justify-between px-3 py-1.5 text-[10.5px] font-semibold tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] uppercase transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-[10.5px] font-semibold tracking-wider text-purple-200/60 hover:text-white uppercase transition-colors cursor-pointer"
                   >
                     <span>{group.title}</span>
                     {isExpanded ? (
@@ -213,10 +213,9 @@ export default function Sidebar({ isOpen, onClose }) {
                               if (window.innerWidth < 1024) onClose();
                             }}
                             className={({ isActive }) =>
-                              `group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${
-                                isActive
-                                  ? 'bg-[var(--brand-light)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-border)] shadow-xs'
-                                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                              `group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${isActive
+                                ? 'bg-gradient-to-r from-[#7047EB] to-[#8B5CF6] text-white font-semibold shadow-md shadow-purple-950/50'
+                                : 'text-purple-100/80 hover:text-white hover:bg-white/10'
                               }`
                             }
                           >
@@ -224,11 +223,10 @@ export default function Sidebar({ isOpen, onClose }) {
                               <>
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <Icon
-                                    className={`h-4 w-4 shrink-0 transition-colors ${
-                                      isActive
-                                        ? 'text-[var(--brand-primary)]'
-                                        : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
-                                    }`}
+                                    className={`h-4 w-4 shrink-0 transition-colors ${isActive
+                                      ? 'text-white'
+                                      : 'text-purple-200/70 group-hover:text-white'
+                                      }`}
                                   />
                                   <span className="truncate">{item.label}</span>
                                 </div>
@@ -248,25 +246,66 @@ export default function Sidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        {/* Admin Profile Footer */}
-        <div className="p-4 shrink-0 border-t border-[var(--border-main)] bg-[var(--bg-muted)]/50">
-          <div className="flex items-center gap-3 mb-3">
-            <Avatar name={admin?.fullName || 'Superadmin'} email={admin?.email} size="sm" />
-            <div className="overflow-hidden flex-1">
-              <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                {admin?.fullName || 'Administrator'}
+        {/* Flowing purple wave above profile footer matching reference */}
+        <div className="relative shrink-0 overflow-hidden">
+          <svg
+            viewBox="0 0 256 36"
+            preserveAspectRatio="none"
+            className="w-full h-9 block -mb-px"
+          >
+            <path
+              d="M0,18 C50,34 110,4 175,18 C215,26 240,14 256,8 L256,36 L0,36 Z"
+              fill="#2B1266"
+              fillOpacity="0.65"
+            />
+            <path
+              d="M0,24 C65,38 135,10 200,22 C228,27 244,20 256,16 L256,36 L0,36 Z"
+              fill="#2A1163"
+            />
+          </svg>
+
+          {/* Admin Profile Footer matching reference */}
+          <div className="px-4 pt-1 pb-4 bg-[#2A1163] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#6334E3] to-[#9366FF] flex items-center justify-center shadow-md shadow-purple-950/60">
+                <Crown className="h-5 w-5 text-white" />
+              </div>
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-[#160836]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate">
+                Super Admin
               </p>
-              <p className="text-[11px] text-[var(--text-muted)] truncate">{admin?.email}</p>
+              <p className="text-[11px] text-purple-200/75 truncate">
+                {admin?.fullName || admin?.email || 'Administrator'}
+              </p>
             </div>
           </div>
 
-          <button
-            onClick={logout}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50 transition-all cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <NavLink
+              to="/settings"
+              onClick={() => {
+                if (window.innerWidth < 1024) onClose();
+              }}
+              className="p-1.5 rounded-lg text-purple-200/80 hover:text-white hover:bg-white/10 transition-colors"
+              title="Settings"
+              aria-label="Settings"
+            >
+              <SettingsIcon className="h-4 w-4" />
+            </NavLink>
+            <button
+              type="button"
+              onClick={logout}
+              className="p-1.5 rounded-lg text-purple-200/80 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
+              title="Sign Out"
+              aria-label="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
         </div>
       </aside>
     </>

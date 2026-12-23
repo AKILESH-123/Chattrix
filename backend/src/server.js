@@ -76,6 +76,35 @@ async function ensureExpiresAtColumn() {
       console.log('[DB Migration] Added end_reason to calls');
     }
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_restrictions (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        admin_id INT UNSIGNED NOT NULL,
+        restriction_type ENUM('SUSPENDED', 'BLOCKED') NOT NULL,
+        reason TEXT NULL,
+        expires_at DATETIME NULL DEFAULT NULL,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_ur_user (user_id),
+        INDEX idx_ur_active_exp (is_active, expires_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        admin_id INT UNSIGNED NOT NULL,
+        action VARCHAR(80) NOT NULL,
+        target_type VARCHAR(40) NOT NULL,
+        target_id INT UNSIGNED NULL,
+        reason TEXT NULL,
+        metadata JSON NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_audit_admin (admin_id),
+        INDEX idx_audit_target (target_type, target_id),
+        INDEX idx_audit_created (created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS contact_requests (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         sender_id INT UNSIGNED NOT NULL,
