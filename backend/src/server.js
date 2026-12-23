@@ -76,6 +76,22 @@ async function ensureExpiresAtColumn() {
       console.log('[DB Migration] Added end_reason to calls');
     }
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS app_releases (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        version_name VARCHAR(30) NOT NULL,
+        build_number INT UNSIGNED NOT NULL,
+        minimum_supported_version VARCHAR(30) NOT NULL DEFAULT '1.0.0',
+        minimum_supported_build_number INT UNSIGNED NOT NULL DEFAULT 1,
+        download_url VARCHAR(500) NOT NULL,
+        release_notes JSON NULL,
+        force_update BOOLEAN NOT NULL DEFAULT FALSE,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        release_date DATE NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_ar_active (is_active, build_number)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS user_restrictions (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         user_id INT UNSIGNED NOT NULL,
