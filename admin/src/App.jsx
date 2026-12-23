@@ -7,6 +7,10 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Users from './pages/Users';
 import UserProfile from './pages/UserProfile';
+import NewRegistrations from './pages/NewRegistrations';
+import VerifiedUsers from './pages/VerifiedUsers';
+import SuspendedUsers from './pages/SuspendedUsers';
+import Conversations from './pages/Conversations';
 import Calls from './pages/Calls';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
@@ -57,10 +61,10 @@ export default function App() {
               <Route path="settings" element={<Settings />} />
               <Route path="analytics" element={<ComingSoon group="Main Dashboard" title="Analytics & Insights" description="Deep-dive user growth, engagement cohorts, and messaging trends." />} />
               <Route path="live-activity" element={<ComingSoon group="Main Dashboard" title="Live Activity" description="Real-time stream of registrations, sessions, and system events." />} />
-              <Route path="users/new" element={<Users />} />
-              <Route path="users/verified" element={<Users />} />
-              <Route path="users/suspended" element={<Users />} />
-              <Route path="conversations" element={<ComingSoon group="Communication" title="Conversations" description="Privacy-aware conversation metadata and status monitoring." />} />
+              <Route path="users/new" element={<NewRegistrations />} />
+              <Route path="users/verified" element={<VerifiedUsers />} />
+              <Route path="users/suspended" element={<SuspendedUsers />} />
+              <Route path="conversations" element={<Conversations />} />
               <Route path="messages/analytics" element={<ComingSoon group="Communication" title="Message Analytics" description="Volume, delivery rates, and type distribution across all chats." />} />
               <Route path="calls/video" element={<Calls />} />
               <Route path="media/images" element={<ComingSoon group="Content & Media" title="Image Management" description="Uploaded image metadata and storage health diagnostics." />} />

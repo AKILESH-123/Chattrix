@@ -17,6 +17,9 @@ import {
   LogOut,
   ChevronRight,
   ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
+  Search,
   X,
   Crown,
 } from 'lucide-react';
@@ -74,8 +77,9 @@ const navItems = [
   },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCollapse }) {
   const { admin, logout } = useAuth();
+  const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState({
     users: true,
     messages: true,
@@ -83,8 +87,30 @@ export default function Sidebar({ isOpen, onClose }) {
   });
 
   const toggleGroup = (id) => {
+    if (collapsed) {
+      onToggleCollapse?.();
+      setExpanded((prev) => ({ ...prev, [id]: true }));
+      return;
+    }
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
+
+  const q = query.trim().toLowerCase();
+  const filteredNav = !q
+    ? navItems
+    : navItems
+        .map((item) => {
+          if (!item.children) {
+            return item.label.toLowerCase().includes(q) ? item : null;
+          }
+          const matchingChildren = item.children.filter((c) =>
+            c.label.toLowerCase().includes(q)
+          );
+          if (item.label.toLowerCase().includes(q)) return item;
+          if (matchingChildren.length > 0) return { ...item, children: matchingChildren };
+          return null;
+        })
+        .filter(Boolean);
 
   return (
     <>
@@ -96,10 +122,25 @@ export default function Sidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#1D1044] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed top-0 bottom-0 left-0 z-50 bg-[#1D1044] border-r border-white/10 text-white flex flex-col justify-between transition-all duration-200 ease-in-out lg:translate-x-0 ${
+          collapsed ? 'w-20' : 'w-64'
+        } ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
+        {/* Floating circular collapse/expand button on right edge (desktop) */}
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="hidden lg:flex absolute -right-3.5 top-20 z-50 h-7 w-7 rounded-full bg-white text-[#5633C8] border-2 border-[#7047EB] shadow-md items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? (
+            <ChevronsRight className="h-4 w-4" />
+          ) : (
+            <ChevronsLeft className="h-4 w-4" />
+          )}
+        </button>
+
         <div className="flex flex-col min-h-0 flex-1">
           {/* Centered Chattrix Brand Header */}
           <div className="relative p-4 shrink-0 border-b border-white/10">
@@ -107,15 +148,21 @@ export default function Sidebar({ isOpen, onClose }) {
               <img
                 src="/chattrix_logo_light.jpg"
                 alt="Chattrix"
-                className="h-12 w-12 rounded-2xl object-cover shadow-md shadow-purple-900/40 shrink-0"
+                className={`rounded-2xl object-cover shadow-md shadow-purple-900/40 shrink-0 transition-all duration-200 ${
+                  collapsed ? 'h-10 w-10' : 'h-12 w-12'
+                }`}
               />
-              <span className="mt-2 text-lg font-extrabold tracking-tight leading-none">
-                <span className="text-white">Chattr</span>
-                <span className="text-[#A78BFA]">ix</span>
-              </span>
-              <span className="mt-1 text-[13px] leading-snug text-purple-200/80 font-medium">
-                Connect. Chat. Stay Close.
-              </span>
+              {!collapsed && (
+                <>
+                  <span className="mt-2 text-lg font-extrabold tracking-tight leading-none">
+                    <span className="text-white">Chattr</span>
+                    <span className="text-[#A78BFA]">ix</span>
+                  </span>
+                  <span className="mt-1 text-[13px] leading-snug text-purple-200/80 font-medium">
+                    Connect. Chat. Stay Close.
+                  </span>
+                </>
+              )}
             </div>
 
             <button
@@ -127,9 +174,34 @@ export default function Sidebar({ isOpen, onClose }) {
             </button>
           </div>
 
+          {/* Search pages inside sidebar */}
+          <div className="px-3 pt-3 shrink-0">
+            {collapsed ? (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                title="Search pages..."
+                className="w-full h-10 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-purple-200 transition-colors cursor-pointer"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            ) : (
+              <div className="relative">
+                <Search className="h-3.5 w-3.5 text-purple-200/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search pages..."
+                  className="w-full h-9 pl-9 pr-3 rounded-xl bg-white/10 border border-white/10 focus:border-[#8050F5] focus:outline-none text-xs text-white placeholder:text-purple-200/60"
+                />
+              </div>
+            )}
+          </div>
+
           {/* Clean 6-Item Navigation */}
           <nav className="p-3 space-y-1 overflow-y-auto flex-1">
-            {navItems.map((item) => {
+            {filteredNav.map((item) => {
               const Icon = item.icon;
 
               if (!item.children) {
@@ -138,42 +210,47 @@ export default function Sidebar({ isOpen, onClose }) {
                     key={item.id}
                     to={item.to}
                     end={item.end}
+                    title={collapsed ? item.label : undefined}
                     onClick={() => {
                       if (window.innerWidth < 1024) onClose();
                     }}
                     className={({ isActive }) =>
-                      `group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                      `group flex items-center ${
+                        collapsed ? 'justify-center px-0' : 'px-3.5'
+                      } py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
                         isActive
                           ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-md shadow-purple-950/50'
                           : 'text-purple-100/80 hover:text-white hover:bg-white/10'
                       }`
                     }
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Icon className="h-4.5 w-4.5 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </div>
+                    <Icon className="h-4.5 w-4.5 shrink-0" />
+                    {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
                   </NavLink>
                 );
               }
 
-              const isExpanded = !!expanded[item.id];
+              const isExpanded = !collapsed && (!!q || !!expanded[item.id]);
               return (
                 <div key={item.id} className="space-y-1">
                   <button
                     type="button"
+                    title={collapsed ? item.label : undefined}
                     onClick={() => toggleGroup(item.id)}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-purple-100/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    className={`w-full flex items-center ${
+                      collapsed ? 'justify-center px-0' : 'justify-between px-3.5'
+                    } py-2.5 rounded-xl text-sm font-medium text-purple-100/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center min-w-0">
                       <Icon className="h-4.5 w-4.5 shrink-0 text-purple-200/80" />
-                      <span className="truncate">{item.label}</span>
+                      {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
                     </div>
-                    {isExpanded ? (
-                      <ChevronDown className="h-4 w-4 opacity-70" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 opacity-70" />
-                    )}
+                    {!collapsed &&
+                      (isExpanded ? (
+                        <ChevronDown className="h-4 w-4 opacity-70" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 opacity-70" />
+                      ))}
                   </button>
 
                   {isExpanded && (
@@ -184,6 +261,7 @@ export default function Sidebar({ isOpen, onClose }) {
                           <NavLink
                             key={child.to}
                             to={child.to}
+                            end
                             onClick={() => {
                               if (window.innerWidth < 1024) onClose();
                             }}
@@ -226,44 +304,52 @@ export default function Sidebar({ isOpen, onClose }) {
             />
           </svg>
 
-          <div className="px-4 pt-1 pb-4 bg-[#2A1163] flex items-center justify-between gap-2">
+          <div
+            className={`px-3 pt-1 pb-4 bg-[#2A1163] flex items-center ${
+              collapsed ? 'justify-center' : 'justify-between gap-2'
+            }`}
+          >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="relative shrink-0">
+              <div className="relative shrink-0" title={collapsed ? 'Super Admin' : undefined}>
                 <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#6334E3] to-[#9366FF] flex items-center justify-center shadow-md shadow-purple-950/60">
                   <Crown className="h-5 w-5 text-white" />
                 </div>
                 <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-[#2A1163]" />
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">Super Admin</p>
-                <p className="text-[11px] text-purple-200/75 truncate">
-                  {admin?.fullName || admin?.email || 'Administrator'}
-                </p>
-              </div>
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">Super Admin</p>
+                  <p className="text-[11px] text-purple-200/75 truncate">
+                    {admin?.fullName || admin?.email || 'Administrator'}
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              <NavLink
-                to="/settings"
-                onClick={() => {
-                  if (window.innerWidth < 1024) onClose();
-                }}
-                className="p-1.5 rounded-lg text-purple-200/80 hover:text-white hover:bg-white/10 transition-colors"
-                title="Settings"
-                aria-label="Settings"
-              >
-                <SettingsIcon className="h-4 w-4" />
-              </NavLink>
-              <button
-                type="button"
-                onClick={logout}
-                className="p-1.5 rounded-lg text-purple-200/80 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
-                title="Sign Out"
-                aria-label="Sign Out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
+            {!collapsed && (
+              <div className="flex items-center gap-1 shrink-0">
+                <NavLink
+                  to="/settings"
+                  onClick={() => {
+                    if (window.innerWidth < 1024) onClose();
+                  }}
+                  className="p-1.5 rounded-lg text-purple-200/80 hover:text-white hover:bg-white/10 transition-colors"
+                  title="Settings"
+                  aria-label="Settings"
+                >
+                  <SettingsIcon className="h-4 w-4" />
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="p-1.5 rounded-lg text-purple-200/80 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                  title="Sign Out"
+                  aria-label="Sign Out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </aside>
