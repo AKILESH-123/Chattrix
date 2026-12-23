@@ -96,6 +96,7 @@ export default function UserProfile() {
 
   const u = data.user;
   const stats = data.stats || {};
+  const sessions = data.sessions || [];
   const calls = data.calls || data.recentCalls || [];
   const reports = data.reports || [];
 
@@ -228,14 +229,14 @@ export default function UserProfile() {
               <div className="rounded-2xl bg-[var(--bg-muted)] p-3.5 text-center">
                 <MessageSquare className="h-4 w-4 mx-auto mb-1 text-[var(--brand-primary)]" />
                 <p className="text-xl font-bold text-[var(--text-primary)] tabular-nums">
-                  {stats.messagesCount ?? stats.totalMessages ?? 0}
+                  {stats.messageCount ?? stats.messagesCount ?? 0}
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">Messages</p>
               </div>
               <div className="rounded-2xl bg-[var(--bg-muted)] p-3.5 text-center">
                 <PhoneCall className="h-4 w-4 mx-auto mb-1 text-[var(--brand-primary)]" />
                 <p className="text-xl font-bold text-[var(--text-primary)] tabular-nums">
-                  {stats.callsCount ?? stats.totalCalls ?? calls.length}
+                  {stats.callCount ?? stats.callsCount ?? calls.length}
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">Calls Made</p>
               </div>
@@ -257,7 +258,7 @@ export default function UserProfile() {
           <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-2xl p-2 flex flex-wrap gap-1.5">
             {[
               { id: 'info', label: 'Personal Info', icon: UserIcon },
-              { id: 'calls', label: 'Call History', icon: History },
+              { id: 'sessions', label: 'Account Activity', icon: History },
               { id: 'reports', label: 'Reports', icon: ShieldAlert },
             ].map((t) => {
               const Icon = t.icon;
@@ -315,7 +316,7 @@ export default function UserProfile() {
                   value={
                     <span className="inline-flex items-center gap-1">
                       <Globe className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                      {u.bio || 'No bio added'}
+                      {u.about || u.bio || 'No bio added'}
                     </span>
                   }
                 />
@@ -323,26 +324,29 @@ export default function UserProfile() {
             </div>
           )}
 
-          {activeTab === 'calls' && (
+          {activeTab === 'sessions' && (
             <div className="bg-[var(--bg-card)] border border-[var(--border-main)] rounded-3xl p-6">
-              <h3 className="text-base font-bold text-[var(--text-primary)] mb-4">Call History</h3>
-              {calls.length === 0 ? (
+              <h3 className="text-base font-bold text-[var(--text-primary)] mb-4">
+                Sessions & Account Activity ({sessions.length})
+              </h3>
+              {sessions.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)] py-8 text-center">
-                  No call records found for this user.
+                  No session records found for this user.
                 </p>
               ) : (
                 <div className="divide-y divide-[var(--border-light)] text-xs">
-                  {calls.map((c) => (
-                    <div key={c.id} className="py-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-[var(--text-primary)]">
-                          {c.call_type} Call
+                  {sessions.map((s) => (
+                    <div key={s.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[var(--text-primary)] truncate">
+                          {s.device_name || s.user_agent || `Session #${s.id}`}
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {c.started_at ? new Date(c.started_at).toLocaleString() : '—'}
+                          {s.created_at ? new Date(s.created_at).toLocaleString() : '—'}
+                          {s.ip_address ? ` • ${s.ip_address}` : ''}
                         </p>
                       </div>
-                      <StatusBadge status={c.status} />
+                      <StatusBadge status={s.revoked_at ? 'BLOCKED' : 'ACTIVE'} />
                     </div>
                   ))}
                 </div>

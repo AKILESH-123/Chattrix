@@ -1,9 +1,15 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
-export default function Avatar({ name, email, size = 'md', className = '' }) {
-  const initial = (name ? name.charAt(0) : email ? email.charAt(0) : 'U').toUpperCase();
-  
-  // Consistent color based on char code
+export default function Avatar({ src, name, email, size = 'md', className = '' }) {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
+  const initial = (name?.trim() ? name.trim().charAt(0) : email?.trim() ? email.trim().charAt(0) : 'U').toUpperCase();
+
+  // Consistent deterministic gradient based on char code
   const charCode = initial.charCodeAt(0) % 5;
   const colorMap = [
     'from-purple-600 to-indigo-600 text-white',
@@ -21,9 +27,23 @@ export default function Avatar({ name, email, size = 'md', className = '' }) {
     xl: 'h-20 w-20 text-2xl font-bold'
   };
 
+  const sizeClass = sizeClasses[size] || sizeClasses.md;
+
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={name || email || 'User avatar'}
+        onError={() => setImgError(true)}
+        className={`rounded-full object-cover shadow-sm shrink-0 bg-[var(--bg-muted)] ${sizeClass} ${className}`}
+      />
+    );
+  }
+
   return (
     <div
-      className={`rounded-xl bg-gradient-to-tr ${colorMap[charCode]} flex items-center justify-center font-semibold shadow-sm shrink-0 ${sizeClasses[size] || sizeClasses.md} ${className}`}
+      className={`rounded-full bg-gradient-to-tr ${colorMap[charCode]} flex items-center justify-center font-semibold shadow-sm shrink-0 ${sizeClass} ${className}`}
+      aria-label={name || email || 'User avatar'}
     >
       {initial}
     </div>

@@ -157,19 +157,20 @@ export default function Sidebar({ isOpen, onClose }) {
       >
         <div className="flex flex-col min-h-0 flex-1">
           {/* Logo Header */}
-          <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#5633C8] to-[#7047EB] flex items-center justify-center shadow-md shadow-purple-600/25">
-                <MessageSquare className="h-4.5 w-4.5 text-white" />
-              </div>
-              <div>
-                <span className="font-bold text-base tracking-tight text-white">
-                  CHATTRIX
-                </span>
-                <span className="text-[10px] block font-semibold text-purple-200/80 uppercase tracking-wider -mt-1">
-                  Command Center 2.0
-                </span>
-              </div>
+          <div className="relative p-3 shrink-0 border-b border-white/10">
+            <div className="px-3 py-2 flex flex-col items-center text-center">
+              <img
+                src="/chattrix_logo_light.jpg"
+                alt="Chattrix"
+                className="h-12 w-12 rounded-2xl object-cover shadow-md shadow-purple-900/40 shrink-0"
+              />
+              <span className="mt-2 text-lg font-extrabold tracking-tight leading-none">
+                <span className="text-white">Chattr</span>
+                <span className="text-[#A78BFA]">ix</span>
+              </span>
+              <span className="mt-1 text-[13px] leading-snug text-purple-200/80 font-medium">
+                Connect. Chat. Stay Close.
+              </span>
             </div>
 
             <button
