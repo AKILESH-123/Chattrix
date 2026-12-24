@@ -258,7 +258,7 @@ export default function Users() {
                   >
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
-                        <Avatar name={u.full_name} email={u.email} size="sm" />
+                        <Avatar src={u.avatar_url || u.profile_image} name={u.full_name} email={u.email} size="sm" />
                         <div>
                           <p className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors">
                             {u.full_name || 'Anonymous User'}
@@ -434,7 +434,7 @@ export default function Users() {
             {/* Header Profile Card */}
             <div className="p-4 rounded-2xl bg-[var(--bg-muted)] border border-[var(--border-main)] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Avatar name={userDetails.user.full_name} email={userDetails.user.email} size="lg" />
+                <Avatar src={userDetails.user.avatar_url || userDetails.user.profile_image} name={userDetails.user.full_name} email={userDetails.user.email} size="lg" />
                 <div>
                   <h4 className="font-bold text-base text-[var(--text-primary)]">
                     {userDetails.user.full_name || 'Anonymous User'}
