@@ -122,8 +122,6 @@ export default function Settings() {
     { id: 'calling', label: 'WebRTC Calling', icon: PhoneCall },
     { id: 'moderation', label: 'Moderation', icon: Shield },
     { id: 'notifications', label: 'Notifications & Alerts', icon: Bell },
-    { id: 'navbar', label: 'Navbar Settings', icon: Sliders },
-    { id: 'festivals', label: 'Festival Animations', icon: Sparkles },
   ];
 
   return (

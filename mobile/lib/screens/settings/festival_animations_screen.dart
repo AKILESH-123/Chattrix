@@ -185,14 +185,18 @@ class FestivalAnimationsScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: item.accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: item.accentColor.withValues(alpha: 0.25),
+                      ),
                     ),
-                    child: Center(
-                      child: Text(item.emoji, style: const TextStyle(fontSize: 20)),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: _FestivalArtwork(name: item.name, fallbackEmoji: item.emoji),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -241,4 +245,100 @@ class FestivalAnimationsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FestivalArtwork extends StatelessWidget {
+  final String name;
+  final String fallbackEmoji;
+
+  const _FestivalArtwork({required this.name, required this.fallbackEmoji});
+
+  @override
+  Widget build(BuildContext context) {
+    final lower = name.toLowerCase();
+    if (lower.contains('pongal') ||
+        lower.contains('christmas') ||
+        lower.contains('diwali') ||
+        lower.contains('republic') ||
+        lower.contains('independence')) {
+      return CustomPaint(
+        size: const Size(48, 48),
+        painter: _FestivalCardPainter(lower),
+      );
+    }
+    return Center(
+      child: Text(fallbackEmoji, style: const TextStyle(fontSize: 22)),
+    );
+  }
+}
+
+class _FestivalCardPainter extends CustomPainter {
+  final String kind;
+  _FestivalCardPainter(this.kind);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (kind.contains('pongal')) {
+      // Decorated Indian cow matching website card
+      final white = Paint()..color = Colors.white;
+      final border = Paint()
+        ..color = const Color(0xFFCBD5E1)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      final bodyRect = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(8, 22, 22, 12),
+        const Radius.circular(6),
+      );
+      canvas.drawRRect(bodyRect, white);
+      canvas.drawRRect(bodyRect, border);
+      // Legs
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(10, 32, 4, 8), const Radius.circular(2)), white);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(24, 32, 4, 8), const Radius.circular(2)), white);
+      // Pink saddle cloth
+      canvas.drawRect(const Rect.fromLTWH(13, 21, 12, 8), Paint()..color = const Color(0xFFEC4899));
+      // Head
+      canvas.drawOval(const Rect.fromLTWH(26, 15, 13, 11), white);
+      canvas.drawOval(const Rect.fromLTWH(26, 15, 13, 11), border);
+      // Painted horns
+      canvas.drawLine(const Offset(29, 15), const Offset(25, 8), Paint()..color = const Color(0xFFEF4444)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
+      canvas.drawLine(const Offset(35, 15), const Offset(39, 8), Paint()..color = const Color(0xFF16A34A)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
+      // Pink muzzle & eye
+      canvas.drawOval(const Rect.fromLTWH(32, 21, 7, 4.5), Paint()..color = const Color(0xFFFECACA));
+      canvas.drawCircle(const Offset(31, 19), 1.5, Paint()..color = const Color(0xFF1E293B));
+      return;
+    }
+
+    if (kind.contains('christmas')) {
+      // Pine tree with star & ornaments
+      canvas.drawRect(const Rect.fromLTWH(21, 34, 6, 8), Paint()..color = const Color(0xFF78350F));
+      final p1 = Path()..moveTo(10, 34)..lineTo(38, 34)..lineTo(24, 18)..close();
+      final p2 = Path()..moveTo(14, 24)..lineTo(34, 24)..lineTo(24, 10)..close();
+      canvas.drawPath(p1, Paint()..color = const Color(0xFF15803D));
+      canvas.drawPath(p2, Paint()..color = const Color(0xFF16A34A));
+      canvas.drawCircle(const Offset(24, 8), 3.2, Paint()..color = const Color(0xFFFDE047));
+      canvas.drawCircle(const Offset(19, 29), 2, Paint()..color = const Color(0xFFEF4444));
+      canvas.drawCircle(const Offset(29, 27), 2, Paint()..color = const Color(0xFFFDE047));
+      return;
+    }
+
+    if (kind.contains('diwali')) {
+      // Glowing diya
+      final base = Path()..moveTo(10, 26)..quadraticBezierTo(24, 40, 38, 26)..close();
+      canvas.drawPath(base, Paint()..color = const Color(0xFFC2410C));
+      canvas.drawOval(const Rect.fromLTWH(10, 22, 28, 7), Paint()..color = const Color(0xFFF59E0B));
+      final flame = Path()..moveTo(24, 9)..quadraticBezierTo(17, 18, 24, 23)..quadraticBezierTo(31, 18, 24, 9)..close();
+      canvas.drawPath(flame, Paint()..color = const Color(0xFFFDE047));
+      return;
+    }
+
+    // Republic / Independence Day Indian tricolour flag
+    canvas.drawLine(const Offset(11, 8), const Offset(11, 40), Paint()..color = const Color(0xFF78350F)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
+    canvas.drawRect(const Rect.fromLTWH(11, 10, 26, 6), Paint()..color = const Color(0xFFFF9933));
+    canvas.drawRect(const Rect.fromLTWH(11, 16, 26, 6), Paint()..color = Colors.white);
+    canvas.drawCircle(const Offset(24, 19), 2.1, Paint()..color = const Color(0xFF000080)..style = PaintingStyle.stroke..strokeWidth = 1);
+    canvas.drawRect(const Rect.fromLTWH(11, 22, 26, 6), Paint()..color = const Color(0xFF138808));
+  }
+
+  @override
+  bool shouldRepaint(covariant _FestivalCardPainter oldDelegate) => oldDelegate.kind != kind;
 }

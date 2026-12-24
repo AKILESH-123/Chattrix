@@ -12,17 +12,8 @@ class BottomLavenderWaves extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return IgnorePointer(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _LavenderWavesPainter(
-          animationOffset: animationOffset,
-          isDark: isDark,
-        ),
-      ),
-    );
+    // Purple bottom wave disabled across all pages.
+    return const SizedBox.shrink();
   }
 }
 
