@@ -26,6 +26,8 @@ router.get('/database', requireAdmin, AdminController.getDatabaseHealth);
 router.get('/navbar', requireAdmin, NavbarController.getAdminItems);
 router.post('/navbar', requireAdmin, NavbarController.createItem);
 router.put('/navbar/reorder', requireAdmin, NavbarController.reorderItems);
+router.post('/navbar/reset', requireAdmin, NavbarController.resetDefaults);
+router.post('/navbar/publish', requireAdmin, NavbarController.publishConfig);
 router.put('/navbar/:id', requireAdmin, NavbarController.updateItem);
 router.delete('/navbar/:id', requireAdmin, NavbarController.deleteItem);
 

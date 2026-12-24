@@ -46,7 +46,8 @@ class ChattrixBottomNav extends ConsumerWidget {
         pendingContactRequestsCount ?? badges.pendingContactRequestsCount;
     final actualCallsCount = missedCallsCount ?? badges.missedCallsCount;
 
-    final navItems = items ?? ref.watch(navbarConfigProvider);
+    final List<NavbarItemModel> navItems =
+        items ?? ref.watch(navbarConfigProvider);
 
     int badgeFor(String dest) {
       switch (dest.toLowerCase()) {

@@ -67,7 +67,7 @@ class _SeasonalAnimationBannerState extends State<SeasonalAnimationBanner>
           width: double.infinity,
           child: AnimatedBuilder(
             animation: _controller,
-            builder: (_, __) {
+            builder: (_, _) {
               return CustomPaint(
                 painter: _FestivalScenePainter(
                   progress: _controller.value,

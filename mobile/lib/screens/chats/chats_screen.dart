@@ -10,7 +10,6 @@ import 'package:chattrix/screens/calls/calls_screen.dart';
 import 'package:chattrix/features/chat/chat_room_screen.dart';
 import 'package:chattrix/features/contacts/contacts_screen.dart';
 import 'package:chattrix/features/settings/settings_screen.dart';
-import 'package:chattrix/screens/splash/widgets/bottom_wave.dart';
 import 'package:chattrix/core/services/navigation_badge_provider.dart';
 import 'widgets/chat_action_sheet.dart';
 import 'widgets/chat_filter_chips.dart';

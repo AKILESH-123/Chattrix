@@ -11,6 +11,7 @@ const ALLOWED_DESTINATIONS = [
   'discover',
   'wallet',
   'help_support',
+  'games',
 ];
 
 const ALLOWED_ICONS = [
@@ -24,6 +25,7 @@ const ALLOWED_ICONS = [
   'discover',
   'wallet',
   'help',
+  'games',
 ];
 
 async function fetchOrderedItems(onlyEnabled = false) {
@@ -253,6 +255,51 @@ exports.reorderItems = async (req, res, next) => {
   } catch (err) {
     await conn.rollback();
     conn.release();
+    next(err);
+  }
+};
+
+exports.resetDefaults = async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query('DELETE FROM navbar_items');
+    await conn.query(`
+      INSERT INTO navbar_items (nav_key, label, icon, destination, is_enabled, display_order, is_system)
+      VALUES
+        ('chats', 'Chats', 'chat', 'chats', 1, 0, 1),
+        ('calls', 'Calls', 'call', 'calls', 1, 1, 1),
+        ('contacts', 'Contacts', 'contacts', 'contacts', 1, 2, 1),
+        ('settings', 'Settings', 'settings', 'settings', 1, 3, 1)
+    `);
+    await conn.commit();
+    conn.release();
+
+    const items = await fetchOrderedItems(false);
+    await emitNavbarUpdated(req);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Navbar reset to default items and published.',
+      data: { items },
+    });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    next(err);
+  }
+};
+
+exports.publishConfig = async (req, res, next) => {
+  try {
+    await emitNavbarUpdated(req);
+    const items = await fetchOrderedItems(false);
+    return res.status(200).json({
+      success: true,
+      message: 'Navbar configuration published to all connected mobile apps.',
+      data: { items },
+    });
+  } catch (err) {
     next(err);
   }
 };

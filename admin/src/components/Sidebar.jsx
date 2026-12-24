@@ -77,7 +77,7 @@ const navItems = [
     icon: SettingsIcon,
     children: [
       { to: '/settings', label: 'General Settings', icon: SettingsIcon },
-      { to: '/admin/navbar-settings', label: 'Navbar Settings', icon: Sliders },
+      { to: '/admin/navbar-settings', label: 'Navbar Management', icon: Sliders },
       { to: '/settings?tab=festivals', label: 'Festival Animations', icon: Sparkles },
     ],
   },

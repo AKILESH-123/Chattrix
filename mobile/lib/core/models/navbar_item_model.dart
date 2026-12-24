@@ -68,6 +68,8 @@ class NavbarItemModel {
         return Icons.account_balance_wallet_rounded;
       case 'help':
         return Icons.help_outline_rounded;
+      case 'games':
+        return Icons.sports_esports_rounded;
       default:
         return Icons.circle_outlined;
     }
