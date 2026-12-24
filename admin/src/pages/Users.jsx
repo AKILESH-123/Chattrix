@@ -259,7 +259,7 @@ export default function Users() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-light)]">
-                {users.map((u) => (
+                {users.map((u, idx) => (
                   <tr
                     key={u.id}
                     className="hover:bg-[var(--bg-hover)] transition-colors group cursor-pointer"
@@ -320,7 +320,11 @@ export default function Users() {
                         </button>
 
                         {openMenuUserId === u.id && (
-                          <div className="absolute right-0 top-9 w-48 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-main)] shadow-xl p-1.5 z-40 text-left">
+                          <div
+                            className={`absolute right-0 w-48 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-main)] shadow-xl p-1.5 z-50 text-left ${
+                              idx >= users.length - 3 ? 'bottom-9' : 'top-9'
+                            }`}
+                          >
                             <button
                               type="button"
                               onClick={() => {
