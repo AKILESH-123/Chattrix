@@ -22,6 +22,29 @@ import StatusBadge from '../components/StatusBadge';
 import { ConfirmDialog } from '../components/Dialogs';
 import { LoadingSkeleton, ErrorState } from '../components/StateFeedback';
 
+function formatUtcToLocal(value) {
+  if (!value) return null;
+  let str = String(value).trim();
+  // Convert MySQL "YYYY-MM-DD HH:mm:ss" to ISO format
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(str)) {
+    str = str.replace(' ', 'T');
+  }
+  // Treat naive timestamps (no Z or offset) as UTC
+  if (!/[zZ]$|[+-]\d{2}:\d{2}$/.test(str)) {
+    str = `${str}Z`;
+  }
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
 export default function UserProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -303,12 +326,12 @@ export default function UserProfile() {
                 <InfoRow label="Email Address" value={u.email} />
                 <InfoRow
                   label="Joined Date"
-                  value={u.created_at ? new Date(u.created_at).toLocaleString() : '—'}
+                  value={formatUtcToLocal(u.created_at) || '—'}
                 />
                 <InfoRow label="Username" value={u.username ? `@${u.username}` : '—'} />
                 <InfoRow
                   label="Last Login"
-                  value={u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never'}
+                  value={formatUtcToLocal(u.last_login_at) || 'Never'}
                 />
                 <InfoRow label="Role" value={<StatusBadge role={u.role} />} />
                 <InfoRow
