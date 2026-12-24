@@ -708,12 +708,13 @@ class AdminController {
         return res.status(400).json({ success: false, message: 'You cannot delete your own account.' });
       }
 
-      const [existing] = await conn.query('SELECT id, email, full_name FROM users WHERE id = ?', [targetUserId]);
+      const [existing] = await conn.query('SELECT * FROM users WHERE id = ?', [targetUserId]);
       if (existing.length === 0) {
         conn.release();
         return res.status(404).json({ success: false, message: 'User not found.' });
       }
       const user = existing[0];
+      const userLabel = user.full_name || user.display_name || user.name || user.username || user.email;
 
       // Must be set on the session BEFORE starting the transaction in TiDB/MySQL
       await conn.query('SET FOREIGN_KEY_CHECKS = 0');
@@ -754,7 +755,7 @@ class AdminController {
       await safeDelete(
         `INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, reason, metadata)
          VALUES (?, 'DELETE_USER', 'user', ?, 'Admin permanently removed user', ?)`,
-        [adminId, targetUserId, JSON.stringify({ email: user.email, full_name: user.full_name })]
+        [adminId, targetUserId, JSON.stringify({ email: user.email, name: userLabel })]
       );
 
       await conn.commit();
@@ -769,7 +770,7 @@ class AdminController {
 
       return res.status(200).json({
         success: true,
-        message: `User "${user.full_name || user.email}" permanently removed from database and contacts.`
+        message: `User "${userLabel}" permanently removed from database and contacts.`
       });
     } catch (error) {
       console.error('[deleteUser ERROR]', error.code, error.message);
