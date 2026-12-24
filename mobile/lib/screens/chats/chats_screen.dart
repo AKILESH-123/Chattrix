@@ -11,6 +11,8 @@ import 'package:chattrix/features/chat/chat_room_screen.dart';
 import 'package:chattrix/features/contacts/contacts_screen.dart';
 import 'package:chattrix/features/settings/settings_screen.dart';
 import 'package:chattrix/core/services/navigation_badge_provider.dart';
+import 'package:chattrix/core/services/navbar_config_provider.dart';
+import 'package:chattrix/screens/common/coming_soon_tab_screen.dart';
 import 'widgets/chat_action_sheet.dart';
 import 'widgets/chat_filter_chips.dart';
 import 'widgets/chat_list_item.dart';
@@ -63,6 +65,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
     _conversations = widget.initialConversations ?? [];
     _isLoading = widget.initialConversations == null;
     _fetchConversations();
+    ref.read(navbarConfigProvider.notifier).refresh();
     _setupRealtimeListeners();
   }
 
@@ -82,12 +85,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _fetchConversations();
+      ref.read(navbarConfigProvider.notifier).refresh();
     }
   }
 
   Future<void> _fetchConversations() async {
     if (_isRefreshing) return;
     _isRefreshing = true;
+    ref.read(navbarConfigProvider.notifier).refresh();
 
     try {
       final res = await ApiService().getConversations();
@@ -390,6 +395,33 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
 
   @override
   Widget build(BuildContext context) {
+    final navItems = ref.watch(navbarConfigProvider);
+    final safeIndex = navItems.isEmpty
+        ? 0
+        : _currentTabIndex.clamp(0, navItems.length - 1);
+    final pages = navItems.map((item) {
+      switch (item.destination.toLowerCase()) {
+        case 'chats':
+          return _KeepAlivePage(child: _buildChatsTab());
+        case 'calls':
+          return const _KeepAlivePage(child: CallsScreen(isTabMode: true));
+        case 'contacts':
+          return const _KeepAlivePage(child: ContactsScreen(isTabMode: true));
+        case 'settings':
+          return const _KeepAlivePage(child: SettingsScreen(isTabMode: true));
+        default:
+          return _KeepAlivePage(
+            child: ComingSoonTabScreen(
+              title: item.label,
+              icon: item.iconData,
+            ),
+          );
+      }
+    }).toList();
+
+    final isChatsTab = navItems.isNotEmpty &&
+        navItems[safeIndex].destination.toLowerCase() == 'chats';
+
     return Scaffold(
       extendBody: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -412,24 +444,20 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
                     setState(() => _currentTabIndex = index);
                   }
                 },
-                children: [
-                  _KeepAlivePage(child: _buildChatsTab()),
-                  const _KeepAlivePage(child: CallsScreen(isTabMode: true)),
-                  const _KeepAlivePage(child: ContactsScreen(isTabMode: true)),
-                  const _KeepAlivePage(child: SettingsScreen(isTabMode: true)),
-                ],
+                children: pages,
               ),
             ),
           ],
         ),
       ),
-      floatingActionButton: _currentTabIndex == 0
+      floatingActionButton: isChatsTab
           ? NewChatFab(onPressed: _openContacts)
           : null,
       bottomNavigationBar: ChattrixBottomNav(
-        currentIndex: _currentTabIndex,
+        currentIndex: safeIndex,
         unreadChatsCount: _totalUnreadCount,
         onTap: _navigateToTab,
+        items: navItems,
       ),
     );
   }

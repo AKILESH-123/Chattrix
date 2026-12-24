@@ -163,6 +163,32 @@ async function ensureExpiresAtColumn() {
       `);
       console.log('[DB Migration] Seeded default navbar_items (Chats, Calls, Contacts, Settings)');
     }
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_device_tokens (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        fcm_token VARCHAR(512) NOT NULL,
+        device_type VARCHAR(30) NOT NULL DEFAULT 'android',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_fcm_token (fcm_token),
+        INDEX idx_udt_user (user_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_notification_preferences (
+        user_id INT UNSIGNED PRIMARY KEY,
+        push_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        message_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+        group_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+        audio_call_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+        video_call_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+        sound_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        vibration_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        show_message_preview BOOLEAN NOT NULL DEFAULT TRUE,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   } catch (err) {
     console.error('[DB Migration Error]', err.message);
   }

@@ -406,7 +406,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 color: const Color(0xFF6C4DF6),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.only(bottom: widget.isTabMode ? 185 : 32),
                   children: [
                     // Title + Illustration
                     const SettingsBanner(),
