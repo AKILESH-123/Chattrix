@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 /**
@@ -37,7 +38,7 @@ export default function ToastNotification({ type = 'success', message, onClose }
 
   const Icon = config.icon;
 
-  return (
+  return createPortal(
     <div className="fixed top-5 right-5 z-[140] w-full max-w-sm pointer-events-auto">
       <style>{`
         @keyframes chattrix-toast-in {
@@ -79,6 +80,7 @@ export default function ToastNotification({ type = 'success', message, onClose }
           style={{ animation: 'chattrix-toast-bar 3.5s linear forwards' }}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
