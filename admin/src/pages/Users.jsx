@@ -374,6 +374,32 @@ export default function Users() {
                                     Reactivate User
                                   </button>
                                 )}
+                                <div className="my-1 border-t border-[var(--border-main)]" />
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    setOpenMenuUserId(null);
+                                    const label = u.full_name || u.email;
+                                    if (!window.confirm(`Permanently remove "${label}" from the database?\n\nThis will delete their account, remove them from other users' contacts, and they will need to sign up again.`)) {
+                                      return;
+                                    }
+                                    try {
+                                      await api.delete(`/admin/users/${u.id}`);
+                                      setUsers((prev) => prev.filter((item) => item.id !== u.id));
+                                      if (selectedUserId === u.id) {
+                                        setSelectedUserId(null);
+                                        setUserDetails(null);
+                                      }
+                                      alert(`User "${label}" permanently removed.`);
+                                    } catch (err) {
+                                      alert(err.message || 'Failed to remove user.');
+                                    }
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Remove User
+                                </button>
                               </>
                             )}
                           </div>

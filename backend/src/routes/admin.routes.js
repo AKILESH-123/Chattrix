@@ -12,6 +12,7 @@ router.get('/dashboard', requireAdmin, AdminController.getDashboardStats);
 router.get('/users', requireAdmin, AdminController.getUsers);
 router.get('/users/:id', requireAdmin, AdminController.getUserDetails);
 router.put('/users/:id/status', requireAdmin, AdminController.updateUserStatus);
+router.delete('/users/:id', requireAdmin, AdminController.deleteUser);
 router.post('/users/:id/email', requireAdmin, AdminController.sendUserEmail);
 router.get('/audit-logs', requireAdmin, AdminController.getAuditLogs);
 router.get('/conversations', requireAdmin, AdminController.getConversations);

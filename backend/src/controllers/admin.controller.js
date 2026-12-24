@@ -687,6 +687,91 @@ class AdminController {
       next(error);
     }
   }
+
+  /**
+   * DELETE /api/v1/admin/users/:id
+   * Permanently removes a user from TiDB, removes them from other users' contacts,
+   * clears related tokens/requests/restrictions, and allows re-registration with the same email.
+   */
+  static async deleteUser(req, res, next) {
+    const conn = await pool.getConnection();
+    try {
+      const targetUserId = parseInt(req.params.id, 10);
+      const adminId = req.admin?.id || req.user?.userId || 0;
+
+      if (!targetUserId) {
+        conn.release();
+        return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+      }
+      if (adminId && targetUserId === Number(adminId)) {
+        conn.release();
+        return res.status(400).json({ success: false, message: 'You cannot delete your own account.' });
+      }
+
+      const [existing] = await conn.query('SELECT id, email, full_name FROM users WHERE id = ?', [targetUserId]);
+      if (existing.length === 0) {
+        conn.release();
+        return res.status(404).json({ success: false, message: 'User not found.' });
+      }
+      const user = existing[0];
+
+      await conn.beginTransaction();
+
+      // Helper to ignore optional tables that may not exist
+      const safeDelete = async (sql, params) => {
+        try {
+          await conn.query(sql, params);
+        } catch (err) {
+          if (err.code !== 'ER_NO_SUCH_TABLE' && err.code !== 'ER_BAD_FIELD_ERROR') {
+            throw err;
+          }
+        }
+      };
+
+      // Remove from other users' contacts & contact requests
+      await safeDelete('DELETE FROM contacts WHERE user_id = ? OR contact_user_id = ?', [targetUserId, targetUserId]);
+      await safeDelete('DELETE FROM contact_requests WHERE sender_id = ? OR receiver_id = ?', [targetUserId, targetUserId]);
+
+      // Remove tokens, preferences, restrictions, notifications
+      await safeDelete('DELETE FROM user_device_tokens WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM user_notification_preferences WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM user_restrictions WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM notifications WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM user_sessions WHERE user_id = ?', [targetUserId]);
+
+      // Remove conversation memberships so they disappear cleanly
+      await safeDelete('DELETE FROM conversation_members WHERE user_id = ?', [targetUserId]);
+
+      // Finally remove the user so they can sign up again with the same email
+      await conn.query('DELETE FROM users WHERE id = ?', [targetUserId]);
+
+      // Audit log (best effort)
+      await safeDelete(
+        `INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, reason, metadata)
+         VALUES (?, 'DELETE_USER', 'user', ?, 'Admin permanently removed user', ?)`,
+        [adminId, targetUserId, JSON.stringify({ email: user.email, full_name: user.full_name })]
+      );
+
+      await conn.commit();
+      conn.release();
+
+      // Disconnect live sockets if available
+      const io = req.app.get('io');
+      if (io) {
+        io.emit('user:deleted', { userId: targetUserId });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: `User "${user.full_name || user.email}" permanently removed from database and contacts.`
+      });
+    } catch (error) {
+      await conn.rollback();
+      conn.release();
+      next(error);
+    }
+  }
 }
 
 module.exports = AdminController;
