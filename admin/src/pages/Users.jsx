@@ -12,6 +12,7 @@ import StatCard from '../components/StatCard';
 import { PageHeader, SearchBar, FilterSelect } from '../components/PageHeader';
 import { Drawer, ConfirmDialog, Modal } from '../components/Dialogs';
 import { LoadingSkeleton, EmptyState, ErrorState } from '../components/StateFeedback';
+import ToastNotification from '../components/ToastNotification';
 
 export default function Users() {
   const navigate = useNavigate();
@@ -722,23 +723,11 @@ export default function Users() {
         }}
       />
 
-      {/* Animated Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-[120] px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center gap-2.5 animate-fade-in ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-              : 'bg-rose-50 border-rose-200 text-rose-700'
-          }`}
-        >
-          {toast.type === 'success' ? (
-            <CheckCircle className="h-4 w-4 shrink-0" />
-          ) : (
-            <ShieldAlert className="h-4 w-4 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <ToastNotification
+        type={toast?.type}
+        message={toast?.message}
+        onClose={() => setToast(null)}
+      />
     </div>
   );
 }

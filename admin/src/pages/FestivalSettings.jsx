@@ -12,6 +12,7 @@ import {
   Smartphone,
   Monitor,
 } from 'lucide-react';
+import ToastNotification from '../components/ToastNotification';
 
 const FESTIVALS = [
   { key: 'pongal', emoji: '🐄', name: 'Pongal', range: 'Jan 13 – Jan 17', desc: 'Walking decorated Indian cow, Pongal pot & sugarcane.', bg: 'from-[#FEF3C7] via-[#FFFBEB] to-[#FDE68A]', particle: '✿', treeColor: '#16A34A' },
@@ -329,12 +330,11 @@ export default function FestivalSettings() {
         </span>
       </div>
 
-      {toast && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <ToastNotification
+        type="success"
+        message={toast}
+        onClose={() => setToast('')}
+      />
 
       {/* Live Preview with Play/Pause/Restart + Mobile/Website + Speed */}
       <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-main)] shadow-sm p-5 space-y-4">

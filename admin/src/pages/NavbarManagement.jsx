@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { LoadingSkeleton, ErrorState } from '../components/StateFeedback';
+import ToastNotification from '../components/ToastNotification';
 
 const ICON_MAP = {
   chat: MessageSquare,
@@ -535,22 +536,11 @@ export default function NavbarManagement() {
         </div>
       )}
 
-      {toast && (
-        <div
-          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2.5 ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-400'
-              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/40 text-rose-700 dark:text-rose-400'
-          }`}
-        >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <ToastNotification
+        type={toast?.type}
+        message={toast?.message}
+        onClose={() => setToast(null)}
+      />
 
       {/* Live Mobile Navbar Preview */}
       <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-main)] shadow-sm p-5 space-y-4">
