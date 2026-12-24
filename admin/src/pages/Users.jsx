@@ -18,6 +18,14 @@ export default function Users() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3500);
+  };
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
@@ -118,7 +126,7 @@ export default function Users() {
         openUserDetails(userId);
       }
     } catch (err) {
-      alert(err.message || 'Failed to update user status');
+      showToast('error', err.message || 'Failed to update user status');
     }
   };
 
@@ -377,23 +385,9 @@ export default function Users() {
                                 <div className="my-1 border-t border-[var(--border-main)]" />
                                 <button
                                   type="button"
-                                  onClick={async () => {
+                                  onClick={() => {
                                     setOpenMenuUserId(null);
-                                    const label = u.full_name || u.email;
-                                    if (!window.confirm(`Permanently remove "${label}" from the database?\n\nThis will delete their account, remove them from other users' contacts, and they will need to sign up again.`)) {
-                                      return;
-                                    }
-                                    try {
-                                      await api.delete(`/admin/users/${u.id}`);
-                                      setUsers((prev) => prev.filter((item) => item.id !== u.id));
-                                      if (selectedUserId === u.id) {
-                                        setSelectedUserId(null);
-                                        setUserDetails(null);
-                                      }
-                                      alert(`User "${label}" permanently removed.`);
-                                    } catch (err) {
-                                      alert(err.message || 'Failed to remove user.');
-                                    }
+                                    setDeleteTarget(u);
                                   }}
                                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                                 >
@@ -621,7 +615,7 @@ export default function Users() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            alert('User registration can be directly performed via the Chattrix mobile app or auth APIs.');
+            showToast('success', 'User registration is performed via the Chattrix mobile app or auth APIs.');
             setAddUserModalOpen(false);
           }}
           className="space-y-4"
@@ -696,6 +690,55 @@ export default function Users() {
         confirmText={confirmDialog.confirmText}
         isDanger={confirmDialog.isDanger}
       />
+      {/* Confirm Remove User Modal */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title={`Remove "${deleteTarget?.full_name || deleteTarget?.email || 'User'}"?`}
+        message="This will permanently delete their account from the database, remove them from other users' contacts, and they will need to sign up again."
+        confirmText={deleting ? 'Removing...' : 'Remove Permanently'}
+        variant="danger"
+        loading={deleting}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          const label = target.full_name || target.email;
+          setDeleting(true);
+          try {
+            await api.delete(`/admin/users/${target.id}`);
+            setUsers((prev) => prev.filter((item) => item.id !== target.id));
+            if (selectedUserId === target.id) {
+              setSelectedUserId(null);
+              setUserDetails(null);
+            }
+            setDeleteTarget(null);
+            showToast('success', `User "${label}" permanently removed.`);
+          } catch (err) {
+            setDeleteTarget(null);
+            showToast('error', err.message || 'Failed to remove user.');
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      {/* Animated Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-[120] px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center gap-2.5 animate-fade-in ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle className="h-4 w-4 shrink-0" />
+          ) : (
+            <ShieldAlert className="h-4 w-4 shrink-0" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }
