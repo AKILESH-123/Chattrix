@@ -8,6 +8,7 @@ import api from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
 import { LoadingSkeleton, ErrorState } from '../components/StateFeedback';
+import ToastNotification from '../components/ToastNotification';
 
 const FESTIVAL_SCHEDULE = [
   { key: 'christmas', emoji: '🎄', name: 'Christmas', range: 'Dec 20 – Dec 26', desc: 'Walking Santa Claus with gift sleigh, pine trees, gifts & snowfall.' },
@@ -141,12 +142,11 @@ export default function Settings() {
         }
       />
 
-      {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex items-center gap-2.5 animate-fade-in">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+      <ToastNotification
+        type="success"
+        message={successMsg}
+        onClose={() => setSuccessMsg('')}
+      />
 
       {/* Tabs navigation */}
       <div className="flex border-b border-[var(--border-main)] gap-2 overflow-x-auto">
