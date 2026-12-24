@@ -716,6 +716,7 @@ class AdminController {
       const user = existing[0];
 
       await conn.beginTransaction();
+      await conn.query('SET FOREIGN_KEY_CHECKS = 0');
 
       // Helper to ignore optional tables that may not exist
       const safeDelete = async (sql, params) => {
@@ -753,6 +754,7 @@ class AdminController {
         [adminId, targetUserId, JSON.stringify({ email: user.email, full_name: user.full_name })]
       );
 
+      await conn.query('SET FOREIGN_KEY_CHECKS = 1');
       await conn.commit();
       conn.release();
 
@@ -767,6 +769,7 @@ class AdminController {
         message: `User "${user.full_name || user.email}" permanently removed from database and contacts.`
       });
     } catch (error) {
+      try { await conn.query('SET FOREIGN_KEY_CHECKS = 1'); } catch (_) {}
       await conn.rollback();
       conn.release();
       next(error);
