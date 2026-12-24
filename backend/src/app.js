@@ -120,6 +120,11 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
+// Authenticated Mobile Navbar Configuration Endpoint
+const authMiddleware = require('./middleware/auth.middleware');
+const NavbarController = require('./controllers/navbar.controller');
+app.get('/api/v1/navbar/config', authMiddleware, NavbarController.getPublicConfig);
+
 // 404 Route Handler
 app.use((req, res, next) => {
   res.status(404).json({

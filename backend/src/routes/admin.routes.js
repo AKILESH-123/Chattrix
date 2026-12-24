@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const AdminController = require('../controllers/admin.controller');
+const NavbarController = require('../controllers/navbar.controller');
 const requireAdmin = require('../middleware/admin.middleware');
 
 // Public admin login
@@ -20,5 +21,12 @@ router.get('/calls', requireAdmin, AdminController.getCallAnalytics);
 router.get('/settings', requireAdmin, AdminController.getSettings);
 router.put('/settings', requireAdmin, AdminController.updateSettings);
 router.get('/database', requireAdmin, AdminController.getDatabaseHealth);
+
+// Dynamic Mobile Navbar Management
+router.get('/navbar', requireAdmin, NavbarController.getAdminItems);
+router.post('/navbar', requireAdmin, NavbarController.createItem);
+router.put('/navbar/reorder', requireAdmin, NavbarController.reorderItems);
+router.put('/navbar/:id', requireAdmin, NavbarController.updateItem);
+router.delete('/navbar/:id', requireAdmin, NavbarController.deleteItem);
 
 module.exports = router;

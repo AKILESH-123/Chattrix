@@ -1,5 +1,9 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AppUpdateInfo {
@@ -65,7 +69,7 @@ class AppUpdateInfo {
   }
 }
 
-class UpdateDialog extends StatelessWidget {
+class UpdateDialog extends StatefulWidget {
   final String currentVersion;
   final AppUpdateInfo info;
 
@@ -91,8 +95,116 @@ class UpdateDialog extends StatelessWidget {
   }
 
   @override
+  State<UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<UpdateDialog> {
+  bool _isDownloading = false;
+  double _progress = 0.0;
+  String? _statusText;
+  String? _errorText;
+  CancelToken? _cancelToken;
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _downloadAndInstall() async {
+    final url = widget.info.downloadUrl.trim();
+    if (url.isEmpty) {
+      setState(() => _errorText = 'No download URL available for this release.');
+      return;
+    }
+
+    if (!Platform.isAndroid) {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      return;
+    }
+
+    setState(() {
+      _isDownloading = true;
+      _progress = 0.0;
+      _errorText = null;
+      _statusText = 'Starting download...';
+    });
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final savePath = '${dir.path}/chattrix-${widget.info.latestVersion}.apk';
+      _cancelToken = CancelToken();
+
+      final dio = Dio();
+      await dio.download(
+        url,
+        savePath,
+        cancelToken: _cancelToken,
+        onReceiveProgress: (received, total) {
+          if (!mounted) return;
+          if (total > 0) {
+            final pct = received / total;
+            setState(() {
+              _progress = pct;
+              _statusText = 'Downloading update... ${(pct * 100).toStringAsFixed(0)}%';
+            });
+          } else {
+            final mb = (received / (1024 * 1024)).toStringAsFixed(1);
+            setState(() => _statusText = 'Downloading update... ${mb} MB');
+          }
+        },
+      );
+
+      if (!mounted) return;
+      setState(() => _statusText = 'Opening installer...');
+
+      final result = await OpenFilex.open(
+        savePath,
+        type: 'application/vnd.android.package-archive',
+      );
+
+      if (!mounted) return;
+      if (result.type != ResultType.done) {
+        setState(() {
+          _isDownloading = false;
+          _errorText = result.message.isNotEmpty
+              ? result.message
+              : 'Could not open installer. Please allow "Install unknown apps" for Chattrix.';
+        });
+      } else {
+        setState(() {
+          _isDownloading = false;
+          _statusText = 'Installer opened. Follow the prompt to update.';
+        });
+      }
+    } on DioException catch (e) {
+      if (!mounted) return;
+      if (CancelToken.isCancel(e)) {
+        setState(() {
+          _isDownloading = false;
+          _statusText = 'Download cancelled.';
+        });
+      } else {
+        setState(() {
+          _isDownloading = false;
+          _errorText = 'Download failed. Please check your connection and try again.';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isDownloading = false;
+        _errorText = 'Unexpected error while downloading the update.';
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isMandatory = info.forceUpdate;
+    final isMandatory = widget.info.forceUpdate;
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -126,7 +238,7 @@ class UpdateDialog extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               isMandatory
-                  ? 'Please update Chattrix to version ${info.minimumSupportedVersion} or newer to continue.'
+                  ? 'Please update Chattrix to version ${widget.info.minimumSupportedVersion} or newer to continue.'
                   : 'A new version of Chattrix is available. Update now to enjoy the latest features and improvements.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
@@ -146,13 +258,13 @@ class UpdateDialog extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _VersionStat(label: 'Current', value: currentVersion),
+                  _VersionStat(label: 'Current', value: widget.currentVersion),
                   const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF7138E8)),
-                  _VersionStat(label: 'Latest', value: info.latestVersion),
+                  _VersionStat(label: 'Latest', value: widget.info.latestVersion),
                 ],
               ),
             ),
-            if (info.releaseNotes.isNotEmpty) ...[
+            if (widget.info.releaseNotes.isNotEmpty) ...[
               const SizedBox(height: 14),
               Align(
                 alignment: Alignment.centerLeft,
@@ -166,7 +278,7 @@ class UpdateDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              ...info.releaseNotes.map(
+              ...widget.info.releaseNotes.map(
                 (note) => Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
@@ -184,30 +296,59 @@ class UpdateDialog extends StatelessWidget {
                 ),
               ),
             ],
+            if (_isDownloading) ...[
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: _progress > 0 ? _progress : null,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFFEDE7FF),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF7138E8)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _statusText ?? 'Downloading...',
+                style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF7138E8)),
+              ),
+            ] else if (_statusText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _statusText!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF059669)),
+              ),
+            ],
+            if (_errorText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorText!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFDC2626)),
+              ),
+            ],
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               height: 46,
               child: ElevatedButton.icon(
-                onPressed: () async {
-                  if (info.downloadUrl.isNotEmpty) {
-                    final uri = Uri.parse(info.downloadUrl);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  }
-                },
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text('Download Update'),
+                onPressed: _isDownloading ? null : _downloadAndInstall,
+                icon: Icon(
+                  _isDownloading ? Icons.downloading_rounded : Icons.download_rounded,
+                  size: 18,
+                ),
+                label: Text(_isDownloading ? 'Downloading...' : 'Update Now'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7138E8),
                   foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(0xFF7138E8).withValues(alpha: 0.6),
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
             ),
-            if (!isMandatory) ...[
+            if (!isMandatory && !_isDownloading) ...[
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:chattrix/core/models/navbar_item_model.dart';
+import 'package:chattrix/core/services/navbar_config_provider.dart';
 import 'package:chattrix/core/services/navigation_badge_provider.dart';
+import 'package:chattrix/screens/chats/widgets/seasonal_animation_banner.dart';
 
 /// Floating Instagram-style pill-shaped Bottom Navigation Bar:
 /// - Chats (with unread badge)
@@ -15,6 +18,7 @@ class ChattrixBottomNav extends ConsumerWidget {
   final int? unreadChatsCount;
   final int? pendingContactRequestsCount;
   final int? missedCallsCount;
+  final List<NavbarItemModel>? items;
 
   const ChattrixBottomNav({
     super.key,
@@ -23,6 +27,7 @@ class ChattrixBottomNav extends ConsumerWidget {
     this.unreadChatsCount,
     this.pendingContactRequestsCount,
     this.missedCallsCount,
+    this.items,
   });
 
   @override
@@ -41,11 +46,30 @@ class ChattrixBottomNav extends ConsumerWidget {
         pendingContactRequestsCount ?? badges.pendingContactRequestsCount;
     final actualCallsCount = missedCallsCount ?? badges.missedCallsCount;
 
+    final navItems = items ?? ref.watch(navbarConfigProvider);
+
+    int badgeFor(String dest) {
+      switch (dest.toLowerCase()) {
+        case 'chats':
+          return actualChatsCount;
+        case 'calls':
+          return actualCallsCount;
+        case 'contacts':
+          return actualContactsCount;
+        default:
+          return 0;
+      }
+    }
+
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-        child: Container(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SeasonalAnimationBanner(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+            child: Container(
           height: 68,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
@@ -70,45 +94,21 @@ class ChattrixBottomNav extends ConsumerWidget {
             ],
           ),
           child: Row(
-            children: [
-              Expanded(
-                child: _buildNavItem(
-                  context,
-                  index: 0,
-                  icon: Icons.chat_rounded,
-                  label: 'Chats',
-                  badgeCount: actualChatsCount,
-                ),
-              ),
-              Expanded(
-                child: _buildNavItem(
-                  context,
-                  index: 1,
-                  icon: Icons.call_rounded,
-                  label: 'Calls',
-                  badgeCount: actualCallsCount,
-                ),
-              ),
-              Expanded(
-                child: _buildNavItem(
-                  context,
-                  index: 2,
-                  icon: Icons.people_alt_rounded,
-                  label: 'Contacts',
-                  badgeCount: actualContactsCount,
-                ),
-              ),
-              Expanded(
-                child: _buildNavItem(
-                  context,
-                  index: 3,
-                  icon: Icons.settings_rounded,
-                  label: 'Settings',
-                ),
-              ),
-            ],
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(navItems.length, (i) {
+              final item = navItems[i];
+              return _buildNavItem(
+                context,
+                index: i,
+                icon: item.iconData,
+                label: item.label,
+                badgeCount: badgeFor(item.destination),
+              );
+            }),
           ),
         ),
+      ),
+        ],
       ),
     );
   }
@@ -142,18 +142,20 @@ class ChattrixBottomNav extends ConsumerWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          padding: EdgeInsets.symmetric(
+            vertical: 12,
+            horizontal: isSelected ? 18 : 14,
+          ),
           decoration: BoxDecoration(
             color: isSelected ? activeBgColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(28),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedScale(
-                scale: isSelected ? 1.08 : 1.0,
+                scale: isSelected ? 1.05 : 1.0,
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutBack,
                 child: Stack(
@@ -167,7 +169,7 @@ class ChattrixBottomNav extends ConsumerWidget {
                     if (badgeCount > 0)
                       Positioned(
                         right: -9,
-                        top: -5,
+                        top: -6,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 4,
@@ -201,21 +203,20 @@ class ChattrixBottomNav extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? activeColor : inactiveColor,
-                  height: 1.1,
-                ),
-                child: Text(
+              if (isSelected) ...[
+                const SizedBox(width: 8),
+                Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: activeColor,
+                    height: 1.1,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -189,19 +189,30 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     // Listen for new messages
     _msgSub = socket.onMessageNew.listen((data) {
-      if (data['conversationId'] == widget.conversation.id) {
-        final newMsg = MessageModel.fromJson(data);
-        final myUser = ref.read(authProvider).user;
+      final convId = data['conversationId'] is int
+          ? data['conversationId']
+          : int.tryParse(data['conversationId']?.toString() ?? '');
 
+      if (convId != widget.conversation.id || !mounted) return;
+
+      final newMsg = MessageModel.fromJson(data);
+      final myUser = ref.read(authProvider).user;
+
+      // Prevent the same message from being displayed more than once.
+      final alreadyExists = _messages.any((m) => m.id == newMsg.id);
+
+      if (!alreadyExists) {
         setState(() {
           _messages.add(newMsg);
+          _messages.sort((a, b) => a.id.compareTo(b.id));
         });
-        _scrollToBottom();
 
-        // If user is actively viewing this room and receives incoming message, mark read immediately
-        if (newMsg.senderId != myUser?.id) {
-          _markAsRead();
-        }
+        _scrollToBottom();
+      }
+
+      // Mark incoming messages as read while viewing this conversation.
+      if (newMsg.senderId != myUser?.id) {
+        _markAsRead();
       }
     });
 

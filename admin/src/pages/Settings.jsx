@@ -1,20 +1,42 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Save, Shield, Sliders, Bell, PhoneCall, Key, 
-  CheckCircle2, AlertCircle, Info, RefreshCw
+  CheckCircle2, AlertCircle, Info, RefreshCw, Sparkles, Lock
 } from 'lucide-react';
 import api from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
 import { LoadingSkeleton, ErrorState } from '../components/StateFeedback';
 
+const FESTIVAL_SCHEDULE = [
+  { key: 'christmas', emoji: '🎄', name: 'Christmas', range: 'Dec 20 – Dec 26', desc: 'Walking Santa Claus with gift sleigh, pine trees, gifts & snowfall.' },
+  { key: 'newyear', emoji: '🎆', name: 'New Year', range: 'Dec 30 – Jan 2', desc: 'Celebration sparkles, confetti & golden particles.' },
+  { key: 'pongal', emoji: '🌾', name: 'Pongal', range: 'Jan 13 – Jan 17', desc: 'Traditional Pongal festive warmth & harvest glow.' },
+  { key: 'republic', emoji: '🇮🇳', name: 'Republic Day', range: 'Jan 25 – Jan 27', desc: 'Tricolour festive accents & particles.' },
+  { key: 'valentines', emoji: '💜', name: "Valentine's Day", range: 'Feb 12 – Feb 15', desc: 'Soft purple & pink hearts with floating petals.' },
+  { key: 'holi', emoji: '🎨', name: 'Holi', range: 'Mar 2 – Mar 26', desc: 'Vibrant colour splashes & festive particles.' },
+  { key: 'independence', emoji: '🇮🇳', name: 'Independence Day', range: 'Aug 13 – Aug 16', desc: 'Tricolour festive accents & celebration particles.' },
+  { key: 'diwali', emoji: '🪔', name: 'Diwali', range: 'Oct 18 – Nov 12', desc: 'Glowing diyas, golden sparkles & festive lights.' },
+  { key: 'winter', emoji: '❄️', name: 'Winter Season', range: 'Dec – Feb (default)', desc: 'Gentle snowfall across the bottom navigation bar.' },
+  { key: 'summer', emoji: '☀️', name: 'Summer Season', range: 'Mar – May (default)', desc: 'Warm sunshine particles & bright accents.' },
+  { key: 'monsoon', emoji: '🌧️', name: 'Monsoon Season', range: 'Jun – Sep (default)', desc: 'Calm falling rain particles.' },
+  { key: 'autumn', emoji: '🍂', name: 'Autumn Season', range: 'Oct – Nov (default)', desc: 'Drifting amber autumn leaves.' },
+];
+
 export default function Settings() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [settings, setSettings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState('');
-  const [activeTab, setActiveTab] = useState('general');
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'general');
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t) setActiveTab(t);
+  }, [searchParams]);
 
   // Load system settings
   const fetchSettings = async () => {
@@ -41,6 +63,20 @@ export default function Settings() {
     setSettings((prev) =>
       prev.map((s) => (s.setting_key === key ? { ...s, setting_value: value } : s))
     );
+  };
+
+  const handleToggleSetting = (key, defaultValue = 'true') => {
+    setSettings((prev) => {
+      const exists = prev.some((s) => s.setting_key === key);
+      if (!exists) {
+        return [...prev, { setting_key: key, setting_value: defaultValue === 'true' ? 'false' : 'true' }];
+      }
+      return prev.map((s) =>
+        s.setting_key === key
+          ? { ...s, setting_value: String(s.setting_value) === 'true' ? 'false' : 'true' }
+          : s
+      );
+    });
   };
 
   const handleSave = async (e) => {
@@ -86,6 +122,8 @@ export default function Settings() {
     { id: 'calling', label: 'WebRTC Calling', icon: PhoneCall },
     { id: 'moderation', label: 'Moderation', icon: Shield },
     { id: 'notifications', label: 'Notifications & Alerts', icon: Bell },
+    { id: 'navbar', label: 'Navbar Settings', icon: Sliders },
+    { id: 'festivals', label: 'Festival Animations', icon: Sparkles },
   ];
 
   return (
@@ -119,7 +157,10 @@ export default function Settings() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setSearchParams(tab.id === 'general' ? {} : { tab: tab.id });
+              }}
               className={`flex items-center gap-2 pb-3 px-3 text-xs font-semibold -mb-px transition-colors cursor-pointer shrink-0 ${
                 activeTab === tab.id
                   ? 'border-b-2 border-[var(--brand-primary)] text-[var(--brand-primary)] font-bold'
@@ -356,6 +397,124 @@ export default function Settings() {
                 </div>
                 <input type="checkbox" defaultChecked className="h-4 w-4 text-purple-600 rounded" />
               </label>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 6: NAVBAR SETTINGS (Enable/Disable App Navbar & Animation) */}
+        {activeTab === 'navbar' && (
+          <div className="glass-card rounded-2xl p-6 space-y-5">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                App Navbar Settings
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Enable or disable the new floating navigation bar and festival animation banner shown in the Chattrix mobile app.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-main)]">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    New Floating Bottom Navbar
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    Show the expanding pill bottom navigation bar in the mobile app. Disable to hide/turn off the new navbar feature.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleSetting('app_new_navbar_enabled', 'true')}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    (settingMap.app_new_navbar_enabled ?? 'true') === 'true'
+                      ? 'bg-[#7047EB]'
+                      : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                  aria-label="Toggle new floating bottom navbar"
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      (settingMap.app_new_navbar_enabled ?? 'true') === 'true'
+                        ? 'translate-x-6'
+                        : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-main)]">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    Navbar Festival Animations
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    Automatically display seasonal &amp; festival character animations (like Santa Claus) above the navbar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleSetting('app_festival_animation_enabled', 'true')}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    (settingMap.app_festival_animation_enabled ?? 'true') === 'true'
+                      ? 'bg-[#7047EB]'
+                      : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                  aria-label="Toggle navbar festival animations"
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      (settingMap.app_festival_animation_enabled ?? 'true') === 'true'
+                        ? 'translate-x-6'
+                        : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 7: FESTIVAL ANIMATIONS (Read-Only Schedule) */}
+        {activeTab === 'festivals' && (
+          <div className="glass-card rounded-2xl p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  Festival & Seasonal Animations
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Automatic start and end dates synced with the Chattrix mobile app. These schedules are read-only.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100 dark:bg-purple-950/50 text-[#7047EB] text-[11px] font-semibold shrink-0">
+                <Lock className="h-3 w-3" />
+                Read-only
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {FESTIVAL_SCHEDULE.map((item) => (
+                <div
+                  key={item.key}
+                  className="p-4 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-main)] flex items-start gap-3"
+                >
+                  <span className="text-2xl leading-none mt-0.5">{item.emoji}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {item.name}
+                      </p>
+                      <span className="text-[11px] font-medium text-[#7047EB] shrink-0">
+                        {item.range}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}

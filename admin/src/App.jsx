@@ -14,6 +14,7 @@ import Conversations from './pages/Conversations';
 import Calls from './pages/Calls';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import NavbarManagement from './pages/NavbarManagement';
 import ComingSoon from './pages/ComingSoon';
 import DatabaseHealth from './pages/DatabaseHealth';
 
@@ -59,6 +60,8 @@ export default function App() {
               <Route path="calls" element={<Calls />} />
               <Route path="reports" element={<Reports />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="admin/navbar-settings" element={<NavbarManagement />} />
+              <Route path="navbar-settings" element={<NavbarManagement />} />
               <Route path="analytics" element={<ComingSoon group="Main Dashboard" title="Analytics & Insights" description="Deep-dive user growth, engagement cohorts, and messaging trends." />} />
               <Route path="live-activity" element={<ComingSoon group="Main Dashboard" title="Live Activity" description="Real-time stream of registrations, sessions, and system events." />} />
               <Route path="users/new" element={<NewRegistrations />} />

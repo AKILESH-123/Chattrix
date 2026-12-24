@@ -22,6 +22,7 @@ const io = new Server(server, {
 });
 
 initSocketHandlers(io);
+app.set('io', io);
 
 server.listen(PORT, HOST, () => {
   console.log(`====================================================`);
@@ -134,6 +135,34 @@ async function ensureExpiresAtColumn() {
         INDEX idx_cr_status (status)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS navbar_items (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        nav_key VARCHAR(60) NOT NULL,
+        label VARCHAR(60) NOT NULL,
+        icon VARCHAR(40) NOT NULL DEFAULT 'chat',
+        destination VARCHAR(60) NOT NULL,
+        is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        display_order INT NOT NULL DEFAULT 0,
+        is_system BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_navbar_key (nav_key),
+        INDEX idx_navbar_order (is_enabled, display_order)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    const [navCount] = await pool.query('SELECT COUNT(*) AS cnt FROM navbar_items');
+    if (Number(navCount[0].cnt) === 0) {
+      await pool.query(`
+        INSERT INTO navbar_items (nav_key, label, icon, destination, is_enabled, display_order, is_system)
+        VALUES
+          ('chats', 'Chats', 'chat', 'chats', 1, 0, 1),
+          ('calls', 'Calls', 'call', 'calls', 1, 1, 1),
+          ('contacts', 'Contacts', 'contacts', 'contacts', 1, 2, 1),
+          ('settings', 'Settings', 'settings', 'settings', 1, 3, 1)
+      `);
+      console.log('[DB Migration] Seeded default navbar_items (Chats, Calls, Contacts, Settings)');
+    }
   } catch (err) {
     console.error('[DB Migration Error]', err.message);
   }

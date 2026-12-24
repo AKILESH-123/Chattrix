@@ -16,6 +16,7 @@ import 'package:chattrix/screens/splash/widgets/bottom_wave.dart';
 import 'about_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
+import 'festival_animations_screen.dart';
 import 'call_settings_screen.dart';
 import 'chat_settings_screen.dart';
 import 'contact_settings_screen.dart';
@@ -346,6 +347,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: 'Appearance',
         subtitle: 'Theme, language and display settings',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearanceSettingsScreen())),
+      ),
+      SettingsItem(
+        icon: Icons.celebration_rounded,
+        title: 'Festival Animations',
+        subtitle: 'View automatic festival start & end dates (read-only)',
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalAnimationsScreen())),
       ),
       SettingsItem(
         icon: Icons.dns_rounded,

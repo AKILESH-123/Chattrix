@@ -392,8 +392,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Permanent, static global header across all main tabs
@@ -438,15 +440,6 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
 
     return Stack(
       children: [
-        // Decorative lavender flowing wave at bottom
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 140,
-          child: const BottomLavenderWaves(),
-        ),
-
         // Main Content
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

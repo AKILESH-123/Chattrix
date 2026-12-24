@@ -14,6 +14,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   Settings as SettingsIcon,
+  Sliders,
+  Sparkles,
   LogOut,
   ChevronRight,
   ChevronDown,
@@ -72,8 +74,12 @@ const navItems = [
   {
     id: 'settings',
     label: 'Settings',
-    to: '/settings',
     icon: SettingsIcon,
+    children: [
+      { to: '/settings', label: 'General Settings', icon: SettingsIcon },
+      { to: '/admin/navbar-settings', label: 'Navbar Settings', icon: Sliders },
+      { to: '/settings?tab=festivals', label: 'Festival Animations', icon: Sparkles },
+    ],
   },
 ];
 
