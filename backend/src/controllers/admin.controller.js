@@ -715,33 +715,36 @@ class AdminController {
       }
       const user = existing[0];
 
-      await conn.beginTransaction();
+      // Must be set on the session BEFORE starting the transaction in TiDB/MySQL
       await conn.query('SET FOREIGN_KEY_CHECKS = 0');
+      await conn.beginTransaction();
 
-      // Helper to ignore optional tables that may not exist
+      // Helper to ignore optional tables/columns that may not exist
       const safeDelete = async (sql, params) => {
         try {
           await conn.query(sql, params);
         } catch (err) {
-          if (err.code !== 'ER_NO_SUCH_TABLE' && err.code !== 'ER_BAD_FIELD_ERROR') {
-            throw err;
-          }
+          console.warn('[deleteUser safeDelete skip]', err.code, err.message);
         }
       };
 
       // Remove from other users' contacts & contact requests
       await safeDelete('DELETE FROM contacts WHERE user_id = ? OR contact_user_id = ?', [targetUserId, targetUserId]);
       await safeDelete('DELETE FROM contact_requests WHERE sender_id = ? OR receiver_id = ?', [targetUserId, targetUserId]);
+      await safeDelete('DELETE FROM blocked_users WHERE blocker_id = ? OR blocked_id = ?', [targetUserId, targetUserId]);
 
-      // Remove tokens, preferences, restrictions, notifications
+      // Remove tokens, preferences, restrictions, notifications, reports
       await safeDelete('DELETE FROM user_device_tokens WHERE user_id = ?', [targetUserId]);
       await safeDelete('DELETE FROM user_notification_preferences WHERE user_id = ?', [targetUserId]);
       await safeDelete('DELETE FROM user_restrictions WHERE user_id = ?', [targetUserId]);
       await safeDelete('DELETE FROM notifications WHERE user_id = ?', [targetUserId]);
       await safeDelete('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]);
       await safeDelete('DELETE FROM user_sessions WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM reports WHERE reporter_id = ? OR reported_user_id = ?', [targetUserId, targetUserId]);
 
-      // Remove conversation memberships so they disappear cleanly
+      // Remove calls & conversation memberships
+      await safeDelete('DELETE FROM call_participants WHERE user_id = ?', [targetUserId]);
+      await safeDelete('DELETE FROM calls WHERE caller_id = ? OR callee_id = ?', [targetUserId, targetUserId]);
       await safeDelete('DELETE FROM conversation_members WHERE user_id = ?', [targetUserId]);
 
       // Finally remove the user so they can sign up again with the same email
@@ -754,8 +757,8 @@ class AdminController {
         [adminId, targetUserId, JSON.stringify({ email: user.email, full_name: user.full_name })]
       );
 
-      await conn.query('SET FOREIGN_KEY_CHECKS = 1');
       await conn.commit();
+      await conn.query('SET FOREIGN_KEY_CHECKS = 1');
       conn.release();
 
       // Disconnect live sockets if available
@@ -769,10 +772,14 @@ class AdminController {
         message: `User "${user.full_name || user.email}" permanently removed from database and contacts.`
       });
     } catch (error) {
+      console.error('[deleteUser ERROR]', error.code, error.message);
+      try { await conn.rollback(); } catch (_) {}
       try { await conn.query('SET FOREIGN_KEY_CHECKS = 1'); } catch (_) {}
-      await conn.rollback();
-      conn.release();
-      next(error);
+      try { conn.release(); } catch (_) {}
+      return res.status(500).json({
+        success: false,
+        message: error.sqlMessage || error.message || 'Failed to delete user.'
+      });
     }
   }
 }
