@@ -450,7 +450,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen>
       if (dest == 'chats' || key == 'chats') {
         return _KeepAlivePage(child: _buildChatsTab());
       } else if (dest == 'calls' || key == 'calls') {
-        return const _KeepAlivePage(child: CallsScreen(isTabMode: true));
+        return const _KeepAlivePage(
+          child: ComingSoonTabScreen(
+            title: 'Calls',
+            icon: Icons.call_rounded,
+            description:
+                'Voice and video calling with crystal-clear audio is coming soon to Chattrix!',
+          ),
+        );
       } else if (dest == 'contacts' || key == 'contacts') {
         return const _KeepAlivePage(child: ContactsScreen(isTabMode: true));
       } else if (dest == 'settings' || key == 'settings') {

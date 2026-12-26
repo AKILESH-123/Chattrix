@@ -1527,16 +1527,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 ),
               ),
               actions: [
-                if (!isGroup) ...[
-                  IconButton(
-                    icon: Icon(Icons.call_rounded, color: textMain),
-                    onPressed: () => _initiateCall('VOICE'),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.videocam_rounded, color: textMain),
-                    onPressed: () => _initiateCall('VIDEO'),
-                  ),
-                ],
                 ChatOptionsMenu(
                   isGroup: isGroup,
                   isMuted: _conversation.isMuted,
