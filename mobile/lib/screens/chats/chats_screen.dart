@@ -7,7 +7,6 @@ import 'package:chattrix/core/models/conversation_model.dart';
 import 'package:chattrix/core/services/api_service.dart';
 import 'package:chattrix/core/services/socket_service.dart';
 import 'package:chattrix/features/auth/auth_provider.dart';
-import 'package:chattrix/screens/calls/calls_screen.dart';
 import 'package:chattrix/features/chat/chat_room_screen.dart';
 import 'package:chattrix/features/contacts/contacts_screen.dart';
 import 'package:chattrix/features/settings/settings_screen.dart';
