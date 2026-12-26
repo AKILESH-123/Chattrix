@@ -189,6 +189,122 @@ async function ensureExpiresAtColumn() {
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    // ── Friends Multiplayer Games Tables ──────────────────────────────────────
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS games (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        game_key VARCHAR(40) NOT NULL,
+        name VARCHAR(80) NOT NULL,
+        description VARCHAR(255) NOT NULL,
+        min_players INT UNSIGNED NOT NULL DEFAULT 2,
+        max_players INT UNSIGNED NOT NULL DEFAULT 2,
+        is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        configuration JSON NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_game_key (game_key)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_rooms (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_code VARCHAR(10) NOT NULL,
+        game_id INT UNSIGNED NOT NULL,
+        host_user_id INT UNSIGNED NOT NULL,
+        status ENUM('waiting','active','completed','cancelled') NOT NULL DEFAULT 'waiting',
+        visibility ENUM('private') NOT NULL DEFAULT 'private',
+        max_players INT UNSIGNED NOT NULL DEFAULT 2,
+        current_players INT UNSIGNED NOT NULL DEFAULT 1,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        started_at DATETIME NULL DEFAULT NULL,
+        completed_at DATETIME NULL DEFAULT NULL,
+        expires_at DATETIME NULL DEFAULT NULL,
+        UNIQUE KEY uniq_room_code (room_code),
+        INDEX idx_gr_host (host_user_id),
+        INDEX idx_gr_status (status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_room_players (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_id INT UNSIGNED NOT NULL,
+        user_id INT UNSIGNED NOT NULL,
+        role ENUM('host','player') NOT NULL DEFAULT 'player',
+        player_order INT UNSIGNED NOT NULL DEFAULT 0,
+        ready_status BOOLEAN NOT NULL DEFAULT FALSE,
+        connection_status ENUM('online','disconnected') NOT NULL DEFAULT 'online',
+        joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        left_at DATETIME NULL DEFAULT NULL,
+        UNIQUE KEY uniq_room_user (room_id, user_id),
+        INDEX idx_grp_user (user_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_invitations (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_id INT UNSIGNED NOT NULL,
+        sender_user_id INT UNSIGNED NOT NULL,
+        recipient_user_id INT UNSIGNED NOT NULL,
+        status ENUM('pending','accepted','rejected','cancelled','expired') NOT NULL DEFAULT 'pending',
+        expires_at DATETIME NOT NULL,
+        responded_at DATETIME NULL DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_gi_recipient (recipient_user_id, status),
+        INDEX idx_gi_sender (sender_user_id),
+        INDEX idx_gi_room (room_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_sessions (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_id INT UNSIGNED NOT NULL,
+        game_id INT UNSIGNED NOT NULL,
+        state JSON NULL,
+        current_turn_user_id INT UNSIGNED NULL DEFAULT NULL,
+        current_round INT UNSIGNED NOT NULL DEFAULT 1,
+        version INT UNSIGNED NOT NULL DEFAULT 1,
+        started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        completed_at DATETIME NULL DEFAULT NULL,
+        INDEX idx_gs_room (room_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_results (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        session_id INT UNSIGNED NOT NULL,
+        user_id INT UNSIGNED NOT NULL,
+        score INT NOT NULL DEFAULT 0,
+        rank_pos INT UNSIGNED NOT NULL DEFAULT 1,
+        result_status ENUM('win','loss','draw') NOT NULL DEFAULT 'draw',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_gres_user (user_id),
+        INDEX idx_gres_session (session_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS game_chat_messages (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_id INT UNSIGNED NOT NULL,
+        sender_user_id INT UNSIGNED NOT NULL,
+        message VARCHAR(500) NOT NULL,
+        message_type ENUM('chat','reaction','system') NOT NULL DEFAULT 'chat',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_gcm_room (room_id, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    const [gameCount] = await pool.query('SELECT COUNT(*) AS cnt FROM games');
+    if (Number(gameCount[0].cnt) === 0) {
+      await pool.query(`
+        INSERT INTO games (game_key, name, description, min_players, max_players, is_enabled)
+        VALUES
+          ('tic_tac_toe', 'Tic-Tac-Toe', 'Classic 2-player X & O turn-based battle', 2, 2, 1),
+          ('rock_paper_scissors', 'Rock Paper Scissors', 'Simultaneous secret picks — Best of 3 or 5', 2, 2, 1),
+          ('quiz_battle', 'Quiz Battle', 'Fast-paced multiple-choice trivia for 2–8 friends', 2, 8, 1),
+          ('ludo', 'Ludo', 'Classic board game with dice rolls & captures', 2, 4, 1),
+          ('draw_and_guess', 'Draw and Guess', 'One friend draws, everyone else races to guess', 2, 8, 1)
+      `);
+      console.log('[DB Migration] Seeded 5 Chattrix multiplayer games');
+    }
   } catch (err) {
     console.error('[DB Migration Error]', err.message);
   }

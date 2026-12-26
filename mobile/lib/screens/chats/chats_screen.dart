@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,8 @@ import 'package:chattrix/features/settings/settings_screen.dart';
 import 'package:chattrix/core/services/navigation_badge_provider.dart';
 import 'package:chattrix/core/services/navbar_config_provider.dart';
 import 'package:chattrix/screens/common/coming_soon_tab_screen.dart';
+import 'package:chattrix/screens/games/friends_games_home_screen.dart';
+
 import 'widgets/chat_action_sheet.dart';
 import 'widgets/chat_filter_chips.dart';
 import 'widgets/chat_list_item.dart';
@@ -40,7 +43,8 @@ class ChatsScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
 }
 
-class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingObserver {
+class _ChatsScreenState extends ConsumerState<ChatsScreen>
+    with WidgetsBindingObserver {
   int _currentTabIndex = 0;
   ChatFilterType _selectedFilter = ChatFilterType.all;
   final TextEditingController _searchController = TextEditingController();
@@ -107,7 +111,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
             _isOffline = false;
             _error = null;
           });
-          ref.read(navBadgesProvider.notifier).updateUnreadChatsCount(_totalUnreadCount);
+          ref
+              .read(navBadgesProvider.notifier)
+              .updateUnreadChatsCount(_totalUnreadCount);
         }
       } else {
         if (mounted) {
@@ -120,7 +126,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
           if (_conversations.isNotEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Unable to refresh conversations. Please try again.'),
+                content: Text(
+                  'Unable to refresh conversations. Please try again.',
+                ),
                 duration: Duration(seconds: 2),
               ),
             );
@@ -129,7 +137,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
       }
     } catch (e) {
       debugPrint('[ChatsScreen] Failed to load conversations: $e');
-      final isNetworkError = e.toString().contains('SocketException') ||
+      final isNetworkError =
+          e.toString().contains('SocketException') ||
           e.toString().contains('connectionTimeout') ||
           e.toString().contains('connectionError');
       if (mounted) {
@@ -145,7 +154,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
         if (_conversations.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('No internet connection. Viewing cached conversations.'),
+              content: Text(
+                'No internet connection. Viewing cached conversations.',
+              ),
               duration: Duration(seconds: 2),
             ),
           );
@@ -162,17 +173,20 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
       _fetchConversations();
     });
     _deliveredSub = socket.onMessageDelivered.listen((data) {
-      final convId = data['conversationId'] is int 
-          ? data['conversationId'] 
+      final convId = data['conversationId'] is int
+          ? data['conversationId']
           : int.tryParse(data['conversationId']?.toString() ?? '');
       if (convId != null) {
         setState(() {
           final index = _conversations.indexWhere((c) => c.id == convId);
           if (index != -1) {
             final currentConv = _conversations[index];
-            if (currentConv.lastMessage != null && currentConv.lastMessage!.status == 'SENT') {
+            if (currentConv.lastMessage != null &&
+                currentConv.lastMessage!.status == 'SENT') {
               _conversations[index] = currentConv.copyWith(
-                lastMessage: currentConv.lastMessage!.copyWith(status: 'DELIVERED'),
+                lastMessage: currentConv.lastMessage!.copyWith(
+                  status: 'DELIVERED',
+                ),
               );
             }
           }
@@ -181,8 +195,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
       _fetchConversations();
     });
     _readSub = socket.onMessageRead.listen((data) {
-      final convId = data['conversationId'] is int 
-          ? data['conversationId'] 
+      final convId = data['conversationId'] is int
+          ? data['conversationId']
           : int.tryParse(data['conversationId']?.toString() ?? '');
       final readBy = data['readBy'] is int
           ? data['readBy']
@@ -194,13 +208,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
           final index = _conversations.indexWhere((c) => c.id == convId);
           if (index != -1) {
             final currentConv = _conversations[index];
-            final bool isReadByMe = (readBy != null && myUser != null && readBy == myUser.id);
+            final bool isReadByMe =
+                (readBy != null && myUser != null && readBy == myUser.id);
             final int newUnread = isReadByMe ? 0 : currentConv.unreadCount;
-            
+
             // Only mark lastMessage as READ if the recipient (other user) read our sent message
             var updatedLastMsg = currentConv.lastMessage;
             if (readBy != null && myUser != null && readBy != myUser.id) {
-              if (updatedLastMsg != null && updatedLastMsg.senderId == myUser.id) {
+              if (updatedLastMsg != null &&
+                  updatedLastMsg.senderId == myUser.id) {
                 updatedLastMsg = updatedLastMsg.copyWith(status: 'READ');
               }
             }
@@ -223,28 +239,30 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
     final query = _searchController.text.trim().toLowerCase();
 
     return _conversations.where((conv) {
-      // 1. Search Query Filter
-      if (query.isNotEmpty) {
-        final matchesName = conv.name.toLowerCase().contains(query);
-        final matchesMsg = conv.lastMessage?.text?.toLowerCase().contains(query) ?? false;
-        final matchesUser = conv.directUser?.username?.toLowerCase().contains(query) ?? false;
-        if (!matchesName && !matchesMsg && !matchesUser) return false;
-      }
+        // 1. Search Query Filter
+        if (query.isNotEmpty) {
+          final matchesName = conv.name.toLowerCase().contains(query);
+          final matchesMsg =
+              conv.lastMessage?.text?.toLowerCase().contains(query) ?? false;
+          final matchesUser =
+              conv.directUser?.username?.toLowerCase().contains(query) ?? false;
+          if (!matchesName && !matchesMsg && !matchesUser) return false;
+        }
 
-      // 2. Tab / Chip Filters
-      switch (_selectedFilter) {
-        case ChatFilterType.all:
-          return !conv.isArchived;
-        case ChatFilterType.unread:
-          return conv.unreadCount > 0 && !conv.isArchived;
-        case ChatFilterType.groups:
-          return conv.conversationType == 'GROUP' && !conv.isArchived;
-        case ChatFilterType.favorites:
-          return conv.isFavorite && !conv.isArchived;
-        case ChatFilterType.archived:
-          return conv.isArchived;
-      }
-    }).toList()
+        // 2. Tab / Chip Filters
+        switch (_selectedFilter) {
+          case ChatFilterType.all:
+            return !conv.isArchived;
+          case ChatFilterType.unread:
+            return conv.unreadCount > 0 && !conv.isArchived;
+          case ChatFilterType.groups:
+            return conv.conversationType == 'GROUP' && !conv.isArchived;
+          case ChatFilterType.favorites:
+            return conv.isFavorite && !conv.isArchived;
+          case ChatFilterType.archived:
+            return conv.isArchived;
+        }
+      }).toList()
       // Sort pinned to top, then by recent message
       ..sort((a, b) {
         if (a.isPinned && !b.isPinned) return -1;
@@ -256,7 +274,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
   }
 
   int get _totalUnreadCount {
-    return _conversations.fold<int>(0, (sum, c) => sum + (c.isArchived ? 0 : c.unreadCount));
+    return _conversations.fold<int>(
+      0,
+      (sum, c) => sum + (c.isArchived ? 0 : c.unreadCount),
+    );
   }
 
   void _onChatAction(ConversationModel conv, String action) {
@@ -289,7 +310,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
     });
   }
 
-  Future<void> _deleteConversationOnServer(ConversationModel conv, int originalIndex) async {
+  Future<void> _deleteConversationOnServer(
+    ConversationModel conv,
+    int originalIndex,
+  ) async {
     try {
       await ApiService().deleteConversation(conv.id);
     } catch (e) {
@@ -299,7 +323,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
         _conversations.insert(insertIndex, conv);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to delete conversation. Please try again.')),
+        const SnackBar(
+          content: Text('Failed to delete conversation. Please try again.'),
+        ),
       );
     }
   }
@@ -343,9 +369,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
   }
 
   void _openSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
   }
 
   void _showMoreMenu() {
@@ -362,26 +387,46 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.group_add_rounded, color: Color(0xFF6C4DF6)),
-              title: const Text('New Group', style: TextStyle(fontWeight: FontWeight.w600)),
+              leading: const Icon(
+                Icons.group_add_rounded,
+                color: Color(0xFF6C4DF6),
+              ),
+              title: const Text(
+                'New Group',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               onTap: () {
                 Navigator.of(ctx).pop();
                 _openContacts();
               },
             ),
             ListTile(
-              leading: const Icon(Icons.done_all_rounded, color: Color(0xFF6C4DF6)),
-              title: const Text('Mark all as read', style: TextStyle(fontWeight: FontWeight.w600)),
+              leading: const Icon(
+                Icons.done_all_rounded,
+                color: Color(0xFF6C4DF6),
+              ),
+              title: const Text(
+                'Mark all as read',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               onTap: () {
                 Navigator.of(ctx).pop();
                 setState(() {
-                  _conversations = _conversations.map((c) => c.copyWith(unreadCount: 0)).toList();
+                  _conversations = _conversations
+                      .map((c) => c.copyWith(unreadCount: 0))
+                      .toList();
                 });
               },
             ),
             ListTile(
-              leading: const Icon(Icons.settings_outlined, color: Color(0xFF6C4DF6)),
-              title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w600)),
+              leading: const Icon(
+                Icons.settings_outlined,
+                color: Color(0xFF6C4DF6),
+              ),
+              title: const Text(
+                'Settings',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               onTap: () {
                 Navigator.of(ctx).pop();
                 _openSettings();
@@ -400,26 +445,26 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
         ? 0
         : _currentTabIndex.clamp(0, navItems.length - 1);
     final pages = navItems.map((item) {
-      switch (item.destination.toLowerCase()) {
-        case 'chats':
-          return _KeepAlivePage(child: _buildChatsTab());
-        case 'calls':
-          return const _KeepAlivePage(child: CallsScreen(isTabMode: true));
-        case 'contacts':
-          return const _KeepAlivePage(child: ContactsScreen(isTabMode: true));
-        case 'settings':
-          return const _KeepAlivePage(child: SettingsScreen(isTabMode: true));
-        default:
-          return _KeepAlivePage(
-            child: ComingSoonTabScreen(
-              title: item.label,
-              icon: item.iconData,
-            ),
-          );
+      final dest = item.destination.toLowerCase().replaceAll('/', '');
+      final key = item.navKey.toLowerCase();
+      if (dest == 'chats' || key == 'chats') {
+        return _KeepAlivePage(child: _buildChatsTab());
+      } else if (dest == 'calls' || key == 'calls') {
+        return const _KeepAlivePage(child: CallsScreen(isTabMode: true));
+      } else if (dest == 'contacts' || key == 'contacts') {
+        return const _KeepAlivePage(child: ContactsScreen(isTabMode: true));
+      } else if (dest == 'settings' || key == 'settings') {
+        return const _KeepAlivePage(child: SettingsScreen(isTabMode: true));
+      } else if (dest == 'games' || key == 'games') {
+        return const _KeepAlivePage(child: FriendsGamesHomeScreen());
       }
+      return _KeepAlivePage(
+        child: ComingSoonTabScreen(title: item.label, icon: item.iconData),
+      );
     }).toList();
 
-    final isChatsTab = navItems.isNotEmpty &&
+    final isChatsTab =
+        navItems.isNotEmpty &&
         navItems[safeIndex].destination.toLowerCase() == 'chats';
 
     return Scaffold(
@@ -442,6 +487,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
                 onPageChanged: (index) {
                   if (_currentTabIndex != index) {
                     setState(() => _currentTabIndex = index);
+                  }
+                  if (index >= 0 && index < navItems.length) {
+                    final dest = navItems[index].destination.toLowerCase().replaceAll('/', '');
+                    if (dest == 'calls' || navItems[index].navKey.toLowerCase() == 'calls') {
+                      ref.read(navBadgesProvider.notifier).updateMissedCallsCount(0);
+                    }
                   }
                 },
                 children: pages,
@@ -484,7 +535,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
             ChatFilterChips(
               selectedFilter: _selectedFilter,
               unreadCount: _totalUnreadCount,
-              onFilterChanged: (filter) => setState(() => _selectedFilter = filter),
+              onFilterChanged: (filter) =>
+                  setState(() => _selectedFilter = filter),
             ),
 
             const SizedBox(height: 4),
@@ -493,18 +545,29 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
             if (_isOffline)
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEDE7FF),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.cloud_off_rounded, size: 16, color: Color(0xFF6C4DF6)),
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 16,
+                      color: Color(0xFF6C4DF6),
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       "You're offline. Viewing cached conversations.",
-                      style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF4F35C9), fontWeight: FontWeight.w500),
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: const Color(0xFF4F35C9),
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -515,41 +578,46 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
               child: _isLoading
                   ? const ChatListSkeleton()
                   : _error != null
-                      ? _buildErrorState()
-                      : list.isEmpty
-                          ? _buildEmptyState()
-                          : RefreshIndicator(
-                              onRefresh: _fetchConversations,
-                              color: const Color(0xFF6C4DF6),
-                              child: ListView.separated(
-                                padding: const EdgeInsets.only(top: 4, bottom: 84),
-                                itemCount: list.length,
-                                separatorBuilder: (context, index) => const Divider(
-                                  height: 1,
-                                  indent: 84,
-                                  endIndent: 20,
-                                  color: Color(0xFFF3F4F6),
-                                ),
-                                itemBuilder: (context, index) {
-                                  final conv = list[index];
-                                  final currentUserId = ref.watch(authProvider).user?.id;
-                                  return ChatListItem(
-                                    conversation: conv,
-                                    currentUserId: currentUserId,
-                                    onTap: () => _openChatRoom(conv),
-                                    onLongPress: () {
-                                      ChatActionSheet.show(
-                                        context,
-                                        conversation: conv,
-                                        onAction: (action) => _onChatAction(conv, action),
-                                      );
-                                    },
-                                    onSwipeArchive: () => _onChatAction(conv, 'toggle_archive'),
-                                    onSwipeDelete: () => _onChatAction(conv, 'delete'),
-                                  );
-                                },
-                              ),
-                            ),
+                  ? _buildErrorState()
+                  : list.isEmpty
+                  ? _buildEmptyState()
+                  : RefreshIndicator(
+                      onRefresh: _fetchConversations,
+                      color: const Color(0xFF6C4DF6),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.only(top: 4, bottom: 84),
+                        itemCount: list.length,
+                        separatorBuilder: (context, index) => const Divider(
+                          height: 1,
+                          indent: 84,
+                          endIndent: 20,
+                          color: Color(0xFFF3F4F6),
+                        ),
+                        itemBuilder: (context, index) {
+                          final conv = list[index];
+                          final currentUserId = ref
+                              .watch(authProvider)
+                              .user
+                              ?.id;
+                          return ChatListItem(
+                            conversation: conv,
+                            currentUserId: currentUserId,
+                            onTap: () => _openChatRoom(conv),
+                            onLongPress: () {
+                              ChatActionSheet.show(
+                                context,
+                                conversation: conv,
+                                onAction: (action) =>
+                                    _onChatAction(conv, action),
+                              );
+                            },
+                            onSwipeArchive: () =>
+                                _onChatAction(conv, 'toggle_archive'),
+                            onSwipeDelete: () => _onChatAction(conv, 'delete'),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -579,7 +647,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF6C4DF6).withValues(alpha: 0.15),
+                          color: const Color(0xFF6C4DF6)
+                              .withValues(alpha: 0.15),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -617,7 +686,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6C4DF6),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -645,11 +717,19 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded, color: Color(0xFFEF4444), size: 44),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: Color(0xFFEF4444),
+                  size: 44,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Unable to load your chats',
-                  style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
+                  style: GoogleFonts.inter(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF111827),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 ElevatedButton(
@@ -657,7 +737,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> with WidgetsBindingOb
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF6C4DF6),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   child: const Text('Try Again'),
                 ),

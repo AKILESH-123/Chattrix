@@ -84,6 +84,10 @@ class NavBadgesNotifier extends StateNotifier<NavBadgesState> {
     state = state.copyWith(pendingContactRequestsCount: count);
   }
 
+  void updateMissedCallsCount(int count) {
+    state = state.copyWith(missedCallsCount: count);
+  }
+
   Future<void> refreshMissedCalls() async {
     try {
       final res = await _api.getCallHistory();

@@ -15,6 +15,7 @@ const contactRoutes = require('./routes/contact.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const reportRoutes = require('./routes/report.routes');
 const adminRoutes = require('./routes/admin.routes');
+const gameRoutes = require('./routes/game.routes');
 
 // Middleware
 const errorHandler = require('./middleware/error.middleware');
@@ -119,6 +120,7 @@ app.use('/api/v1/contacts', contactRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/games', gameRoutes);
 
 // Authenticated Mobile Navbar Configuration Endpoint
 const authMiddleware = require('./middleware/auth.middleware');
