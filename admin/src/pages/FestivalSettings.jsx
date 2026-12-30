@@ -11,6 +11,8 @@ import {
   List,
   Smartphone,
   Monitor,
+  Settings,
+  X,
 } from 'lucide-react';
 import ToastNotification from '../components/ToastNotification';
 
@@ -119,6 +121,31 @@ function PongalPotProps({ playState }) {
   );
 }
 
+function NewYearFlipPill({ playState }) {
+  const [is2027, setIs2027] = React.useState(true);
+  React.useEffect(() => {
+    if (playState === 'paused') return;
+    const id = setInterval(() => setIs2027((v) => !v), 2200);
+    return () => clearInterval(id);
+  }, [playState]);
+
+  return (
+    <div
+      className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#261059] via-[#4C1D95] to-[#261059] border border-[#FDE047]/60 shadow-[0_0_24px_rgba(168,85,247,0.6)]"
+      style={{ animation: 'fest-bounce 1.2s ease-in-out infinite', animationPlayState: playState }}
+    >
+      <span className="text-xl leading-none">🎆</span>
+      <span className="text-2xl font-black tracking-wider bg-gradient-to-r from-[#FDE047] via-white to-[#C084FC] bg-clip-text text-transparent inline-flex items-center">
+        202
+        <span key={is2027 ? '7' : '6'} className="inline-block">
+          {is2027 ? '7' : '6'}
+        </span>
+      </span>
+      <span className="text-xl leading-none">✨</span>
+    </div>
+  );
+}
+
 function CharacterForFestival({ itemKey, playState }) {
   if (itemKey === 'pongal') return <PongalCowSvg playState={playState} />;
   if (itemKey === 'christmas') {
@@ -185,6 +212,20 @@ function CharacterForFestival({ itemKey, playState }) {
         <rect x="-11" y="-30" width="22" height="22" rx="8" fill="#8B5CF6" />
         <circle cx="0" cy="-38" r="9" fill="#FED7AA" />
       </svg>
+    );
+  }
+  if (itemKey === 'newyear') {
+    return (
+      <div className="flex items-center gap-3">
+        <svg width="56" height="62" viewBox="-28 -54 56 62" fill="none">
+          <rect x="-7" y="-10" width="5.5" height="12" rx="2.5" fill="#E2E8F0" style={{ animation: 'fest-leg-a 0.4s ease-in-out infinite', animationPlayState: playState }} />
+          <rect x="2" y="-10" width="5.5" height="12" rx="2.5" fill="#E2E8F0" style={{ animation: 'fest-leg-b 0.4s ease-in-out infinite', animationPlayState: playState }} />
+          <rect x="-10" y="-30" width="20" height="22" rx="8" fill="#A855F7" />
+          <circle cx="0" cy="-38" r="8.5" fill="#FED7AA" />
+          <path d="M-10,-26 L-20,-42 M10,-26 L20,-42" stroke="#A855F7" strokeWidth="4.5" strokeLinecap="round" />
+        </svg>
+        <NewYearFlipPill playState={playState} />
+      </div>
     );
   }
   return <span className="text-5xl leading-none drop-shadow-sm">{FESTIVALS.concat(SEASONS).find((f) => f.key === itemKey)?.emoji || '✨'}</span>;
@@ -293,11 +334,16 @@ function FestivalLiveBanner({ item, replayKey, isPlaying, speed, previewMode }) 
 
 export default function FestivalSettings() {
   const [tab, setTab] = useState('festivals');
-  const [selected, setSelected] = useState(FESTIVALS[0]); // Pongal default
+  const [selected, setSelected] = useState(FESTIVALS.find((f) => f.key === 'newyear') || FESTIVALS[0]);
   const [replayKey, setReplayKey] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [previewMode, setPreviewMode] = useState('website');
+  const [showFullCelebration, setShowFullCelebration] = useState(false);
+  const [enabledMap, setEnabledMap] = useState(() =>
+    Object.fromEntries([...FESTIVALS, ...SEASONS].map((f) => [f.key, true]))
+  );
+  const [editingFestival, setEditingFestival] = useState(null);
   const [toast, setToast] = useState('');
 
   const list = tab === 'festivals' ? FESTIVALS : SEASONS;
@@ -429,108 +475,196 @@ export default function FestivalSettings() {
             <button
               type="button"
               onClick={() => setTab('festivals')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                tab === 'festivals' ? 'bg-[#7047EB] text-white shadow-sm' : 'text-[var(--text-secondary)]'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${tab === 'festivals' ? 'bg-[#7047EB] text-white shadow-sm' : 'text-[var(--text-secondary)]'
+                }`}
             >
               Festivals
             </button>
             <button
               type="button"
               onClick={() => setTab('seasons')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                tab === 'seasons' ? 'bg-[#7047EB] text-white shadow-sm' : 'text-[var(--text-secondary)]'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${tab === 'seasons' ? 'bg-[#7047EB] text-white shadow-sm' : 'text-[var(--text-secondary)]'
+                }`}
             >
               Seasons
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {list.map((item) => {
             const isSelected = selected.key === item.key;
+            const isEnabled = enabledMap[item.key] !== false;
             return (
               <div
                 key={item.key}
-                className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3.5 ${
+                className={`p-3 rounded-2xl border transition-all flex items-center gap-3.5 ${
                   isSelected
                     ? 'bg-[#F8F5FF] border-[#C4B5FD] shadow-sm'
-                    : 'bg-[var(--bg-card)] border-[var(--border-main)] hover:border-[#DDD6FE]'
+                    : 'bg-white border-[#E9E5FF] hover:border-[#C4B5FD]'
                 }`}
               >
-                <div className={`h-14 w-14 rounded-xl bg-gradient-to-br ${item.bg} border border-[var(--border-main)] flex items-center justify-center shrink-0 overflow-hidden`}>
+                <div className={`w-36 h-[88px] rounded-xl bg-gradient-to-br ${item.bg} border border-black/5 flex items-center justify-center shrink-0 overflow-hidden`}>
                   {item.key === 'pongal' ? (
-                    <svg width="46" height="36" viewBox="-50 -48 96 60" fill="none">
-                      <ellipse cx="-6" cy="-22" rx="26" ry="13" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-                      <path d="M-20,-32 Q-6,-38 10,-32 L8,-20 Q-6,-16 -18,-20 Z" fill="#EC4899" />
-                      <ellipse cx="26" cy="-30" rx="11" ry="9" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-                      <path d="M21,-38 Q18,-48 13,-44" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" />
-                      <path d="M28,-38 Q32,-48 37,-44" stroke="#16A34A" strokeWidth="3" strokeLinecap="round" />
-                      <circle cx="25" cy="-32" r="2" fill="#1E293B" />
-                      <ellipse cx="33" cy="-27" rx="5.5" ry="4" fill="#FECACA" />
-                      <rect x="-18" y="-12" width="6" height="12" rx="2.5" fill="#FFFFFF" />
-                      <rect x="12" y="-12" width="6" height="12" rx="2.5" fill="#FFFFFF" />
+                    <svg width="118" height="72" viewBox="-65 -52 130 68" fill="none">
+                      <line x1="-50" y1="12" x2="-50" y2="-44" stroke="#16A34A" strokeWidth="4" strokeLinecap="round" />
+                      <line x1="-42" y1="12" x2="-42" y2="-38" stroke="#15803D" strokeWidth="4" strokeLinecap="round" />
+                      <ellipse cx="-24" cy="-6" rx="14" ry="12" fill="#C2410C" />
+                      <ellipse cx="-24" cy="-16" rx="9" ry="4" fill="#FFFFFF" />
+                      <ellipse cx="20" cy="-14" rx="22" ry="12" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+                      <path d="M8,-23 Q20,-28 34,-23 L32,-12 Q20,-8 10,-12 Z" fill="#EC4899" />
+                      <ellipse cx="46" cy="-22" rx="10" ry="8.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+                      <path d="M41,-29 Q38,-38 34,-35" stroke="#EF4444" strokeWidth="2.8" strokeLinecap="round" />
+                      <path d="M48,-29 Q52,-38 56,-35" stroke="#16A34A" strokeWidth="2.8" strokeLinecap="round" />
+                      <circle cx="45" cy="-23" r="1.8" fill="#1E293B" />
+                      <ellipse cx="53" cy="-19" rx="5" ry="3.5" fill="#FECACA" />
                     </svg>
+                  ) : item.key === 'newyear' ? (
+                    <div className="flex flex-col items-center justify-center">
+                      <span className="text-2xl font-black tracking-wider bg-gradient-to-r from-[#FDE047] via-white to-[#C084FC] bg-clip-text text-transparent">
+                        2027
+                      </span>
+                      <span className="text-xs text-yellow-200 tracking-widest">✦ 🎆 ✦</span>
+                    </div>
                   ) : item.key === 'christmas' ? (
-                    <svg width="46" height="40" viewBox="0 0 48 42" fill="none">
-                      <polygon points="10,34 38,34 24,14" fill="#15803D" />
-                      <polygon points="14,24 34,24 24,8" fill="#16A34A" />
-                      <rect x="21" y="34" width="6" height="6" fill="#78350F" />
-                      <circle cx="24" cy="6" r="3.5" fill="#FDE047" />
-                      <circle cx="19" cy="28" r="2" fill="#EF4444" />
-                      <circle cx="29" cy="26" r="2" fill="#FDE047" />
+                    <svg width="112" height="72" viewBox="0 0 106 68" fill="none">
+                      <polygon points="8,58 34,58 21,28" fill="#15803D" />
+                      <polygon points="12,42 30,42 21,18" fill="#16A34A" />
+                      <circle cx="21" cy="14" r="3.5" fill="#FDE047" />
+                      <polygon points="72,58 98,58 85,28" fill="#15803D" />
+                      <polygon points="76,42 94,42 85,18" fill="#16A34A" />
+                      <circle cx="85" cy="14" r="3.5" fill="#FDE047" />
+                      <rect x="44" y="34" width="18" height="20" rx="7" fill="#DC2626" />
+                      <circle cx="53" cy="27" r="7.5" fill="#FED7AA" />
+                      <circle cx="53" cy="31" r="6" fill="#FFFFFF" />
+                      <path d="M46,22 L60,22 L53,10 Z" fill="#DC2626" />
                     </svg>
                   ) : item.key === 'diwali' ? (
-                    <svg width="44" height="38" viewBox="0 0 44 38" fill="none">
-                      <path d="M8,22 Q22,36 36,22 Z" fill="#C2410C" />
-                      <ellipse cx="22" cy="22" rx="14" ry="4" fill="#F59E0B" />
-                      <path d="M22,6 Q15,15 22,20 Q29,15 22,6 Z" fill="#FDE047" />
-                      <path d="M22,11 Q18,16 22,19 Q26,16 22,11 Z" fill="#F97316" />
+                    <svg width="106" height="68" viewBox="0 0 100 64" fill="none">
+                      <path d="M18,40 Q50,62 82,40 Z" fill="#C2410C" />
+                      <ellipse cx="50" cy="40" rx="32" ry="8" fill="#F59E0B" />
+                      <path d="M50,12 Q36,28 50,38 Q64,28 50,12 Z" fill="#FDE047" />
+                      <path d="M50,20 Q42,30 50,36 Q58,30 50,20 Z" fill="#F97316" />
                     </svg>
                   ) : item.key === 'republic' || item.key === 'independence' ? (
-                    <svg width="40" height="34" viewBox="0 0 40 34" fill="none">
-                      <line x1="8" y1="4" x2="8" y2="32" stroke="#78350F" strokeWidth="2.5" strokeLinecap="round" />
-                      <rect x="8" y="6" width="26" height="6" fill="#FF9933" />
-                      <rect x="8" y="12" width="26" height="6" fill="#FFFFFF" />
-                      <circle cx="21" cy="15" r="2.2" stroke="#000080" strokeWidth="1" fill="none" />
-                      <rect x="8" y="18" width="26" height="6" fill="#138808" />
+                    <svg width="102" height="68" viewBox="0 0 96 64" fill="none">
+                      <line x1="20" y1="8" x2="20" y2="58" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+                      <rect x="20" y="12" width="54" height="11" fill="#FF9933" />
+                      <rect x="20" y="23" width="54" height="11" fill="#FFFFFF" />
+                      <circle cx="47" cy="28.5" r="4" stroke="#000080" strokeWidth="1.5" fill="none" />
+                      <rect x="20" y="34" width="54" height="11" fill="#138808" />
                     </svg>
                   ) : (
-                    <span className="text-2xl leading-none">{item.emoji}</span>
+                    <span className="text-4xl leading-none">{item.emoji}</span>
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-[var(--text-primary)] truncate">{item.name}</p>
-                  <p className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">{item.desc}</p>
+                  <p className="text-sm font-extrabold text-[#1E1B4B] truncate">
+                    {item.name} <span className="ml-0.5">{item.emoji}</span>
+                  </p>
+                  <p className="text-[11.5px] text-[#6B6575] line-clamp-2 mt-0.5 leading-snug">
+                    {item.desc}
+                  </p>
                 </div>
 
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAFF] text-[#5B32D6] text-[10.5px] font-semibold">
-                    {item.range}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Enabled
-                  </span>
-                </div>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFEAFF] text-[#5B32D6] text-[10.5px] font-semibold">
+                      <CalendarDays className="h-3 w-3" />
+                      {item.range}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnabledMap((prev) => ({ ...prev, [item.key]: !isEnabled }));
+                        showNotice(`${item.name} ${isEnabled ? 'disabled' : 'enabled'}.`);
+                      }}
+                      className={`relative inline-flex h-[22px] w-10 items-center rounded-full transition-colors cursor-pointer ${
+                        isEnabled ? 'bg-[#7047EB]' : 'bg-slate-300'
+                      }`}
+                      aria-label={`Toggle ${item.name}`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          isEnabled ? 'translate-x-5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected(item);
-                    setIsPlaying(true);
-                    setReplayKey((k) => k + 1);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#DDD6FE] bg-white text-[#6C3CE9] hover:bg-[#F5F3FF] text-xs font-semibold shrink-0 cursor-pointer"
-                >
-                  Preview <Play className="h-3 w-3 fill-current" />
-                </button>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                        isEnabled ? 'text-emerald-600' : 'text-slate-400'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isEnabled ? 'bg-emerald-500' : 'bg-slate-400'
+                        }`}
+                      />
+                      {isEnabled ? 'Active' : 'Disabled'}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(item);
+                        setIsPlaying(true);
+                        setReplayKey((k) => k + 1);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-[#DDD6FE] bg-white text-[#5B32D6] hover:bg-[#F5F3FF] text-[11px] font-bold cursor-pointer"
+                    >
+                      Preview <Play className="h-2.5 w-2.5 fill-current" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditingFestival(item)}
+                      className="p-1.5 rounded-xl border border-[#E9E5FF] bg-white text-[#5B32D6] hover:bg-[#F5F3FF] cursor-pointer"
+                      title="Configure festival"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
+
+        {editingFestival && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+            <div className="w-full max-w-sm rounded-2xl bg-white border border-[#E9E5FF] shadow-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1E1B4B]">
+                  {editingFestival.name} {editingFestival.emoji}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingFestival(null)}
+                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs text-[#6B6575]">{editingFestival.desc}</p>
+              <div className="text-xs font-semibold text-[#5B32D6] bg-[#EFEAFF] rounded-xl px-3 py-2">
+                Schedule Window: {editingFestival.range}
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditingFestival(null)}
+                  className="px-4 py-2 rounded-xl bg-[#7047EB] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Quick Actions Footer */}

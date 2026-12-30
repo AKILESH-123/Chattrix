@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 
 function resolveFestival(date = new Date()) {
   const m = date.getMonth() + 1;
@@ -120,6 +120,13 @@ function SantaSleighSvg() {
 
 export default function FestivalAnimationStrip({ collapsed = false }) {
   const festival = useMemo(() => resolveFestival(new Date()), []);
+  const [is2027, setIs2027] = useState(true);
+
+  useEffect(() => {
+    if (festival.key !== 'newyear') return;
+    const id = setInterval(() => setIs2027((v) => !v), 2200);
+    return () => clearInterval(id);
+  }, [festival.key]);
 
   return (
     <div
@@ -144,6 +151,10 @@ export default function FestivalAnimationStrip({ collapsed = false }) {
         @keyframes chattrix-leg-b {
           0%, 100% { transform: translateX(3.5px); }
           50% { transform: translateX(-3.5px); }
+        }
+        @keyframes chattrix-year-flip {
+          0% { transform: translateY(-10px) scale(0.75); opacity: 0; }
+          100% { transform: translateY(0px) scale(1); opacity: 1; }
         }
         @keyframes chattrix-snow-fall {
           0% { transform: translateY(-8px) translateX(0px); opacity: 0.9; }
@@ -187,6 +198,21 @@ export default function FestivalAnimationStrip({ collapsed = false }) {
         <div style={{ animation: 'chattrix-santa-bounce 0.32s ease-in-out infinite' }}>
           {festival.key === 'christmas' ? (
             <SantaSleighSvg />
+          ) : festival.key === 'newyear' ? (
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#261059]/90 via-[#4C1D95]/90 to-[#261059]/90 border border-[#FDE047]/60 shadow-[0_0_18px_rgba(168,85,247,0.6)]">
+              <span className="text-lg leading-none">🎆</span>
+              <span className="text-lg font-black tracking-wider bg-gradient-to-r from-[#FDE047] via-white to-[#C084FC] bg-clip-text text-transparent inline-flex items-center">
+                202
+                <span
+                  key={is2027 ? '7' : '6'}
+                  className="inline-block transition-all duration-300"
+                  style={{ animation: 'chattrix-year-flip 0.45s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                >
+                  {is2027 ? '7' : '6'}
+                </span>
+              </span>
+              <span className="text-lg leading-none">✨</span>
+            </div>
           ) : (
             <span className="text-3xl leading-none">{festival.emoji}</span>
           )}

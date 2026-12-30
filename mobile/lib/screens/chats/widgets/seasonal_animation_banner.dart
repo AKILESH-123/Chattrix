@@ -133,6 +133,8 @@ class _FestivalScenePainter extends CustomPainter {
 
     if (theme.type == SeasonalThemeType.christmas) {
       _drawSantaAndSleigh(canvas, progress);
+    } else if (theme.type == SeasonalThemeType.newYear) {
+      _drawNewYear2027(canvas, progress);
     } else {
       _drawFestivalBadgeWalker(canvas, theme.emoji);
     }
@@ -277,6 +279,59 @@ class _FestivalScenePainter extends CustomPainter {
       Paint()..color = Colors.white,
     );
     canvas.drawCircle(const Offset(0, -43), 2.5, Paint()..color = Colors.white);
+  }
+
+  void _drawNewYear2027(Canvas canvas, double t) {
+    // Glowing purple-gold pill behind 2027
+    final rect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-44, -36, 88, 30),
+      const Radius.circular(15),
+    );
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..color = const Color(0xFF4C1D95).withValues(alpha: 0.92),
+    );
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..color = const Color(0xFFFDE047).withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // Animated 2026 -> 2027 transition inside the glowing pill
+    final show2027 = (t % 1.0) >= 0.35;
+    final label = show2027 ? '✨ 2027 ✨' : '✨ 2026 ✨';
+    final tp = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(
+          fontSize: 14.5,
+          fontWeight: FontWeight.w900,
+          color: show2027 ? const Color(0xFFFDE047) : Colors.white,
+          letterSpacing: 0.8,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(-tp.width / 2, -21 - tp.height / 2));
+
+    // Animated firework dots above
+    final dotPaint = Paint();
+    for (int i = 0; i < 6; i++) {
+      final angle = t * 2 * pi + i * (pi / 3);
+      final r = 10.0 + sin(t * 2 * pi * 3).abs() * 6.0;
+      dotPaint.color = (i % 2 == 0
+              ? const Color(0xFFFDE047)
+              : const Color(0xFFC084FC))
+          .withValues(alpha: 0.85);
+      canvas.drawCircle(
+        Offset(cos(angle) * r, -44 + sin(angle) * r * 0.5),
+        2.0,
+        dotPaint,
+      );
+    }
   }
 
   void _drawFestivalBadgeWalker(Canvas canvas, String emoji) {

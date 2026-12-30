@@ -86,10 +86,12 @@ const navItems = [
 export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCollapse }) {
   const { admin, logout } = useAuth();
   const [query, setQuery] = useState('');
+  const [hoveredGroup, setHoveredGroup] = useState(null);
   const [expanded, setExpanded] = useState({
-    users: true,
-    messages: true,
+    users: false,
+    messages: false,
     moderation: false,
+    settings: false,
   });
 
   const toggleGroup = (id) => {
@@ -206,58 +208,104 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
           </div>
 
           {/* Clean 6-Item Navigation */}
-          <nav className="p-3 space-y-1 overflow-y-auto flex-1">
+          <nav className={`p-3 space-y-1 flex-1 ${collapsed ? 'overflow-visible' : 'overflow-y-auto'}`}>
             {filteredNav.map((item) => {
               const Icon = item.icon;
 
               if (!item.children) {
                 return (
-                  <NavLink
-                    key={item.id}
-                    to={item.to}
-                    end={item.end}
-                    title={collapsed ? item.label : undefined}
-                    onClick={() => {
-                      if (window.innerWidth < 1024) onClose();
-                    }}
-                    className={({ isActive }) =>
-                      `group flex items-center ${
-                        collapsed ? 'justify-center px-0' : 'px-3.5'
-                      } py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                        isActive
-                          ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-md shadow-purple-950/50'
-                          : 'text-purple-100/80 hover:text-white hover:bg-white/10'
-                      }`
-                    }
-                  >
-                    <Icon className="h-4.5 w-4.5 shrink-0" />
-                    {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
-                  </NavLink>
+                  <div key={item.id} className="relative group/item">
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => {
+                        if (window.innerWidth < 1024) onClose();
+                      }}
+                      className={({ isActive }) =>
+                        `group flex items-center ${
+                          collapsed ? 'justify-center px-0' : 'px-3.5'
+                        } py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-md shadow-purple-950/50'
+                            : 'text-purple-100/80 hover:text-white hover:bg-white/10'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4.5 w-4.5 shrink-0" />
+                      {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
+                    </NavLink>
+                    {collapsed && (
+                      <div className="pointer-events-none opacity-0 group-hover/item:opacity-100 transition-opacity duration-150 hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-3 z-[60] whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#2A1163] border border-white/15 text-xs font-semibold text-white shadow-xl">
+                        {item.label}
+                      </div>
+                    )}
+                  </div>
                 );
               }
 
-              const isExpanded = !collapsed && (!!q || !!expanded[item.id]);
+              const isHovered = hoveredGroup === item.id;
+              const isExpanded = !collapsed && (!!q || !!expanded[item.id] || isHovered);
               return (
-                <div key={item.id} className="space-y-1">
+                <div
+                  key={item.id}
+                  className="relative space-y-1"
+                  onMouseEnter={() => setHoveredGroup(item.id)}
+                  onMouseLeave={() => setHoveredGroup((curr) => (curr === item.id ? null : curr))}
+                >
                   <button
                     type="button"
-                    title={collapsed ? item.label : undefined}
                     onClick={() => toggleGroup(item.id)}
                     className={`w-full flex items-center ${
                       collapsed ? 'justify-center px-0' : 'justify-between px-3.5'
-                    } py-2.5 rounded-xl text-sm font-medium text-purple-100/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer`}
+                    } py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer ${
+                      isHovered
+                        ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-md shadow-purple-950/50'
+                        : 'text-purple-100/85 hover:text-white hover:bg-white/10'
+                    }`}
                   >
                     <div className="flex items-center min-w-0">
-                      <Icon className="h-4.5 w-4.5 shrink-0 text-purple-200/80" />
+                      <Icon className={`h-4.5 w-4.5 shrink-0 ${isHovered ? 'text-white' : 'text-purple-200/80'}`} />
                       {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
                     </div>
                     {!collapsed &&
                       (isExpanded ? (
-                        <ChevronDown className="h-4 w-4 opacity-70" />
+                        <ChevronDown className="h-4 w-4 opacity-80" />
                       ) : (
                         <ChevronRight className="h-4 w-4 opacity-70" />
                       ))}
                   </button>
+
+                  {/* Collapsed Mode Floating Submenu Flyout */}
+                  {collapsed && isHovered && (
+                    <div className="hidden lg:block absolute left-full top-0 pl-2.5 z-[60]">
+                      <div className="w-52 rounded-2xl bg-[#1D1044] border border-white/15 shadow-2xl p-2 space-y-0.5">
+                        <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-purple-200/70 border-b border-white/10 mb-1">
+                          {item.label}
+                        </div>
+                        {item.children.map((child) => {
+                          const ChildIcon = child.icon;
+                          return (
+                            <NavLink
+                              key={child.to}
+                              to={child.to}
+                              end
+                              onClick={() => setHoveredGroup(null)}
+                              className={({ isActive }) =>
+                                `flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${
+                                  isActive
+                                    ? 'bg-gradient-to-r from-[#6C3CE9] to-[#8050F5] text-white font-semibold shadow-sm'
+                                    : 'text-purple-100/80 hover:text-white hover:bg-white/10'
+                                }`
+                              }
+                            >
+                              <ChildIcon className="h-4 w-4 shrink-0" />
+                              <span className="truncate">{child.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {isExpanded && (
                     <div className="pl-4 space-y-0.5">

@@ -32,7 +32,9 @@ class FestivalAnimationsScreen extends StatelessWidget {
     final activeTheme = SeasonalThemeManager.resolveForDate();
     final primary = Theme.of(context).colorScheme.primary;
     final cardColor = isDark ? const Color(0xFF191F2D) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF2B3247) : const Color(0xFFEDE7FF);
+    final borderColor = isDark
+        ? const Color(0xFF2B3247)
+        : const Color(0xFFEDE7FF);
     final textMain = Theme.of(context).colorScheme.onSurface;
     final textSub = isDark ? const Color(0xFFA0A6B5) : const Color(0xFF6B7280);
 
@@ -196,7 +198,10 @@ class FestivalAnimationsScreen extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14),
-                      child: _FestivalArtwork(name: item.name, fallbackEmoji: item.emoji),
+                      child: _FestivalArtwork(
+                        name: item.name,
+                        fallbackEmoji: item.emoji,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -215,17 +220,25 @@ class FestivalAnimationsScreen extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${item.dateRange} • ${item.isFestival ? 'Festival' : 'Season'}',
-                          style: GoogleFonts.inter(fontSize: 12, color: textSub),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: textSub,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: item.isActive
                           ? const Color(0xFF10B981).withValues(alpha: 0.15)
-                          : (isDark ? const Color(0xFF252B38) : const Color(0xFFF3F4F6)),
+                          : (isDark
+                                ? const Color(0xFF252B38)
+                                : const Color(0xFFF3F4F6)),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -233,7 +246,9 @@ class FestivalAnimationsScreen extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: item.isActive ? const Color(0xFF10B981) : textSub,
+                        color: item.isActive
+                            ? const Color(0xFF10B981)
+                            : textSub,
                       ),
                     ),
                   ),
@@ -292,53 +307,146 @@ class _FestivalCardPainter extends CustomPainter {
       canvas.drawRRect(bodyRect, white);
       canvas.drawRRect(bodyRect, border);
       // Legs
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(10, 32, 4, 8), const Radius.circular(2)), white);
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(24, 32, 4, 8), const Radius.circular(2)), white);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(10, 32, 4, 8),
+          const Radius.circular(2),
+        ),
+        white,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(24, 32, 4, 8),
+          const Radius.circular(2),
+        ),
+        white,
+      );
       // Pink saddle cloth
-      canvas.drawRect(const Rect.fromLTWH(13, 21, 12, 8), Paint()..color = const Color(0xFFEC4899));
+      canvas.drawRect(
+        const Rect.fromLTWH(13, 21, 12, 8),
+        Paint()..color = const Color(0xFFEC4899),
+      );
       // Head
       canvas.drawOval(const Rect.fromLTWH(26, 15, 13, 11), white);
       canvas.drawOval(const Rect.fromLTWH(26, 15, 13, 11), border);
       // Painted horns
-      canvas.drawLine(const Offset(29, 15), const Offset(25, 8), Paint()..color = const Color(0xFFEF4444)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
-      canvas.drawLine(const Offset(35, 15), const Offset(39, 8), Paint()..color = const Color(0xFF16A34A)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
+      canvas.drawLine(
+        const Offset(29, 15),
+        const Offset(25, 8),
+        Paint()
+          ..color = const Color(0xFFEF4444)
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawLine(
+        const Offset(35, 15),
+        const Offset(39, 8),
+        Paint()
+          ..color = const Color(0xFF16A34A)
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
       // Pink muzzle & eye
-      canvas.drawOval(const Rect.fromLTWH(32, 21, 7, 4.5), Paint()..color = const Color(0xFFFECACA));
-      canvas.drawCircle(const Offset(31, 19), 1.5, Paint()..color = const Color(0xFF1E293B));
+      canvas.drawOval(
+        const Rect.fromLTWH(32, 21, 7, 4.5),
+        Paint()..color = const Color(0xFFFECACA),
+      );
+      canvas.drawCircle(
+        const Offset(31, 19),
+        1.5,
+        Paint()..color = const Color(0xFF1E293B),
+      );
       return;
     }
 
     if (kind.contains('christmas')) {
       // Pine tree with star & ornaments
-      canvas.drawRect(const Rect.fromLTWH(21, 34, 6, 8), Paint()..color = const Color(0xFF78350F));
-      final p1 = Path()..moveTo(10, 34)..lineTo(38, 34)..lineTo(24, 18)..close();
-      final p2 = Path()..moveTo(14, 24)..lineTo(34, 24)..lineTo(24, 10)..close();
+      canvas.drawRect(
+        const Rect.fromLTWH(21, 34, 6, 8),
+        Paint()..color = const Color(0xFF78350F),
+      );
+      final p1 = Path()
+        ..moveTo(10, 34)
+        ..lineTo(38, 34)
+        ..lineTo(24, 18)
+        ..close();
+      final p2 = Path()
+        ..moveTo(14, 24)
+        ..lineTo(34, 24)
+        ..lineTo(24, 10)
+        ..close();
       canvas.drawPath(p1, Paint()..color = const Color(0xFF15803D));
       canvas.drawPath(p2, Paint()..color = const Color(0xFF16A34A));
-      canvas.drawCircle(const Offset(24, 8), 3.2, Paint()..color = const Color(0xFFFDE047));
-      canvas.drawCircle(const Offset(19, 29), 2, Paint()..color = const Color(0xFFEF4444));
-      canvas.drawCircle(const Offset(29, 27), 2, Paint()..color = const Color(0xFFFDE047));
+      canvas.drawCircle(
+        const Offset(24, 8),
+        3.2,
+        Paint()..color = const Color(0xFFFDE047),
+      );
+      canvas.drawCircle(
+        const Offset(19, 29),
+        2,
+        Paint()..color = const Color(0xFFEF4444),
+      );
+      canvas.drawCircle(
+        const Offset(29, 27),
+        2,
+        Paint()..color = const Color(0xFFFDE047),
+      );
       return;
     }
 
     if (kind.contains('diwali')) {
       // Glowing diya
-      final base = Path()..moveTo(10, 26)..quadraticBezierTo(24, 40, 38, 26)..close();
+      final base = Path()
+        ..moveTo(10, 26)
+        ..quadraticBezierTo(24, 40, 38, 26)
+        ..close();
       canvas.drawPath(base, Paint()..color = const Color(0xFFC2410C));
-      canvas.drawOval(const Rect.fromLTWH(10, 22, 28, 7), Paint()..color = const Color(0xFFF59E0B));
-      final flame = Path()..moveTo(24, 9)..quadraticBezierTo(17, 18, 24, 23)..quadraticBezierTo(31, 18, 24, 9)..close();
+      canvas.drawOval(
+        const Rect.fromLTWH(10, 22, 28, 7),
+        Paint()..color = const Color(0xFFF59E0B),
+      );
+      final flame = Path()
+        ..moveTo(24, 9)
+        ..quadraticBezierTo(17, 18, 24, 23)
+        ..quadraticBezierTo(31, 18, 24, 9)
+        ..close();
       canvas.drawPath(flame, Paint()..color = const Color(0xFFFDE047));
       return;
     }
 
     // Republic / Independence Day Indian tricolour flag
-    canvas.drawLine(const Offset(11, 8), const Offset(11, 40), Paint()..color = const Color(0xFF78350F)..strokeWidth = 2.4..strokeCap = StrokeCap.round);
-    canvas.drawRect(const Rect.fromLTWH(11, 10, 26, 6), Paint()..color = const Color(0xFFFF9933));
-    canvas.drawRect(const Rect.fromLTWH(11, 16, 26, 6), Paint()..color = Colors.white);
-    canvas.drawCircle(const Offset(24, 19), 2.1, Paint()..color = const Color(0xFF000080)..style = PaintingStyle.stroke..strokeWidth = 1);
-    canvas.drawRect(const Rect.fromLTWH(11, 22, 26, 6), Paint()..color = const Color(0xFF138808));
+    canvas.drawLine(
+      const Offset(11, 8),
+      const Offset(11, 40),
+      Paint()
+        ..color = const Color(0xFF78350F)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(11, 10, 26, 6),
+      Paint()..color = const Color(0xFFFF9933),
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(11, 16, 26, 6),
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      const Offset(24, 19),
+      2.1,
+      Paint()
+        ..color = const Color(0xFF000080)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(11, 22, 26, 6),
+      Paint()..color = const Color(0xFF138808),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _FestivalCardPainter oldDelegate) => oldDelegate.kind != kind;
+  bool shouldRepaint(covariant _FestivalCardPainter oldDelegate) =>
+      oldDelegate.kind != kind;
 }
