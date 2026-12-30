@@ -28,11 +28,11 @@ exports.getEligibleFriends = async (req, res, next) => {
   try {
     const userId = req.user.userId;
     const [friends] = await pool.query(
-      `SELECT u.id, u.username, u.email, u.display_name, u.avatar_url, u.is_online
+      `SELECT u.id, u.username, u.email, u.username AS display_name, u.is_online
        FROM contacts c
        INNER JOIN users u ON u.id = c.contact_user_id
        WHERE c.user_id = ?
-       ORDER BY u.is_online DESC, u.display_name ASC`,
+       ORDER BY u.is_online DESC, u.username ASC`,
       [userId]
     );
     return res.status(200).json({
@@ -56,7 +56,8 @@ exports.getInvitations = async (req, res, next) => {
       `SELECT gi.id, gi.room_id, gi.sender_user_id, gi.recipient_user_id,
               gi.status, gi.expires_at, gi.created_at,
               gr.room_code, g.game_key, g.name AS game_name,
-              u.display_name AS sender_name, u.avatar_url AS sender_avatar
+              COALESCE(NULLIF(u.username, ''), u.email) AS sender_name,
+              NULL AS sender_avatar
        FROM game_invitations gi
        INNER JOIN game_rooms gr ON gr.id = gi.room_id
        INNER JOIN games g ON g.id = gr.game_id
@@ -260,7 +261,8 @@ exports.getRoomStatus = async (req, res, next) => {
     }
     const [invitations] = await pool.query(
       `SELECT gi.id, gi.recipient_user_id, gi.status, gi.expires_at,
-              u.display_name AS recipient_name, u.avatar_url AS recipient_avatar
+              COALESCE(NULLIF(u.username, ''), u.email) AS recipient_name,
+              NULL AS recipient_avatar
        FROM game_invitations gi
        INNER JOIN users u ON u.id = gi.recipient_user_id
        WHERE gi.room_id = ?`,
