@@ -340,9 +340,13 @@ export default function FestivalSettings() {
   const [speed, setSpeed] = useState(1);
   const [previewMode, setPreviewMode] = useState('website');
   const [showFullCelebration, setShowFullCelebration] = useState(false);
-  const [enabledMap, setEnabledMap] = useState(() =>
-    Object.fromEntries([...FESTIVALS, ...SEASONS].map((f) => [f.key, true]))
-  );
+  const [enabledMap, setEnabledMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chattrix_festivals_enabled');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return Object.fromEntries([...FESTIVALS, ...SEASONS].map((f) => [f.key, true]));
+  });
   const [editingFestival, setEditingFestival] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -577,7 +581,14 @@ export default function FestivalSettings() {
                     <button
                       type="button"
                       onClick={() => {
-                        setEnabledMap((prev) => ({ ...prev, [item.key]: !isEnabled }));
+                        setEnabledMap((prev) => {
+                          const next = { ...prev, [item.key]: !isEnabled };
+                          try {
+                            localStorage.setItem('chattrix_festivals_enabled', JSON.stringify(next));
+                            window.dispatchEvent(new Event('chattrix:festivals-updated'));
+                          } catch {}
+                          return next;
+                        });
                         showNotice(`${item.name} ${isEnabled ? 'disabled' : 'enabled'}.`);
                       }}
                       className={`relative inline-flex h-[22px] w-10 items-center rounded-full transition-colors cursor-pointer ${

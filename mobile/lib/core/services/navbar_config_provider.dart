@@ -45,14 +45,17 @@ class NavbarConfigNotifier extends StateNotifier<List<NavbarItemModel>> {
 
   Future<void> refresh() async {
     try {
-      final res = await ApiService().dio.get('/navbar/config');
+      final res = await ApiService().dio.get(
+        '/navbar/config',
+        queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
+      );
       final data = res.data;
       if (data is Map && data['success'] == true && data['data'] is Map) {
         final rawItems = data['data']['items'];
         if (rawItems is List) {
           final parsed = rawItems
-              .whereType<Map<String, dynamic>>()
-              .map(NavbarItemModel.fromJson)
+              .whereType<Map>()
+              .map((e) => NavbarItemModel.fromJson(Map<String, dynamic>.from(e)))
               .where((i) => i.isEnabled)
               .toList();
           if (parsed.isNotEmpty) {

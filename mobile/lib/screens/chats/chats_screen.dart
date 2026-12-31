@@ -12,6 +12,7 @@ import 'package:chattrix/features/contacts/contacts_screen.dart';
 import 'package:chattrix/features/settings/settings_screen.dart';
 import 'package:chattrix/core/services/navigation_badge_provider.dart';
 import 'package:chattrix/core/services/navbar_config_provider.dart';
+import 'package:chattrix/core/services/update_checker.dart';
 import 'package:chattrix/screens/common/coming_soon_tab_screen.dart';
 import 'package:chattrix/screens/games/friends_games_home_screen.dart';
 
@@ -70,6 +71,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen>
     _fetchConversations();
     ref.read(navbarConfigProvider.notifier).refresh();
     _setupRealtimeListeners();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateChecker.check(context);
+    });
   }
 
   @override
@@ -95,7 +99,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen>
   Future<void> _fetchConversations() async {
     if (_isRefreshing) return;
     _isRefreshing = true;
-    ref.read(navbarConfigProvider.notifier).refresh();
+    await ref.read(navbarConfigProvider.notifier).refresh();
 
     try {
       final res = await ApiService().getConversations();

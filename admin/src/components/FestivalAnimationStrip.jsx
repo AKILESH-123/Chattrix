@@ -121,12 +121,42 @@ function SantaSleighSvg() {
 export default function FestivalAnimationStrip({ collapsed = false }) {
   const festival = useMemo(() => resolveFestival(new Date()), []);
   const [is2027, setIs2027] = useState(true);
+  const [isEnabled, setIsEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chattrix_festivals_enabled');
+      if (saved) {
+        const map = JSON.parse(saved);
+        return map[festival.key] !== false;
+      }
+    } catch {}
+    return true;
+  });
 
   useEffect(() => {
-    if (festival.key !== 'newyear') return;
+    const sync = () => {
+      try {
+        const saved = localStorage.getItem('chattrix_festivals_enabled');
+        if (saved) {
+          const map = JSON.parse(saved);
+          setIsEnabled(map[festival.key] !== false);
+        }
+      } catch {}
+    };
+    window.addEventListener('chattrix:festivals-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('chattrix:festivals-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [festival.key]);
+
+  useEffect(() => {
+    if (festival.key !== 'newyear' || !isEnabled) return;
     const id = setInterval(() => setIs2027((v) => !v), 2200);
     return () => clearInterval(id);
-  }, [festival.key]);
+  }, [festival.key, isEnabled]);
+
+  if (!isEnabled) return null;
 
   return (
     <div
