@@ -108,6 +108,45 @@ const handleAppVersion = async (req, res, next) => {
 };
 app.get('/api/app/version', handleAppVersion);
 app.get('/api/v1/app/version', handleAppVersion);
+app.get('/api/v1/app/releases/latest', handleAppVersion);
+app.get('/api/v1/app/releases/:version', async (req, res, next) => {
+  try {
+    const version = String(req.params.version || '').trim().replace(/^v/i, '');
+    const [rows] = await pool.query(
+      `SELECT version_name, build_number, minimum_supported_version,
+              minimum_supported_build_number, download_url, release_notes,
+              force_update, release_date
+       FROM app_releases
+       WHERE version_name = ?
+       ORDER BY build_number DESC
+       LIMIT 1`,
+      [version]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: `Release ${version} not found.` });
+    }
+    const r = rows[0];
+    let notes = r.release_notes || [];
+    if (typeof notes === 'string') {
+      try { notes = JSON.parse(notes); } catch { notes = [notes]; }
+    }
+    return res.status(200).json({
+      success: true,
+      data: {
+        latest_version: r.version_name,
+        version_code: Number(r.build_number),
+        minimum_supported_version: r.minimum_supported_version,
+        minimum_supported_build_number: Number(r.minimum_supported_build_number),
+        apk_url: r.download_url,
+        release_notes: Array.isArray(notes) ? notes : [],
+        force_update: Boolean(r.force_update),
+        release_date: r.release_date
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // API Routes
 app.use('/api/v1/auth', authRoutes);
